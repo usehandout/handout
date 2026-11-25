@@ -7,7 +7,7 @@ Code, Codex and other terminal agents publish what they just made.
 
 ## Install
 
-The CLI needs [Node.js](https://nodejs.org) 24 or later, and works on macOS, Linux and Windows:
+The CLI needs [Node.js](https://nodejs.org) 22 or later, and works on macOS, Linux and Windows:
 
 ```bash
 npm install -g @usehandout/cli

@@ -11,7 +11,7 @@ handout login
 handout publish report.html
 ```
 
-Requires Node.js 24 or later. Works on macOS, Linux and Windows.
+Requires Node.js 22 or later. Works on macOS, Linux and Windows.
 
 ## Give your agent the skill
 

@@ -38,11 +38,17 @@ after(async () => {
 });
 
 describe("the package", () => {
-  it("is @usehandout/cli with the handout bin, Node 24+, and nothing but the bundle, skill and keychain binding", () => {
+  it("is @usehandout/cli with the handout bin, Node 22+, and nothing but the bundle, skill, notices and keychain binding", () => {
     assert.equal(pkg.name, "@usehandout/cli");
     assert.deepEqual(pkg.bin, { handout: "handout.mjs" });
-    assert.equal(pkg.engines.node, ">=24");
-    assert.deepEqual(pkg.files, ["handout.mjs", "SKILL.md", "setup/SKILL.md", "NOTICE"]);
+    assert.equal(pkg.engines.node, ">=22");
+    assert.deepEqual(pkg.files, [
+      "handout.mjs",
+      "SKILL.md",
+      "setup/SKILL.md",
+      "NOTICE",
+      "THIRD_PARTY_NOTICES",
+    ]);
     assert.equal(pkg.license, "Apache-2.0");
     assert.equal(pkg.repository.url, "git+https://github.com/usehandout/handout.git");
     assert.equal(pkg.dependencies, undefined, "the bundle has no required runtime dependencies");
@@ -79,10 +85,17 @@ describe("the package", () => {
       "NOTICE",
       "README.md",
       "SKILL.md",
+      "THIRD_PARTY_NOTICES",
       "handout.mjs",
       "package.json",
       "setup/SKILL.md",
     ]);
+  });
+
+  it("carries the licence of every third-party package in the bundle (issue #411)", async () => {
+    const notices = await readFile(join(CLI, "THIRD_PARTY_NOTICES"), "utf8");
+    assert.match(notices, /^zod \d+\.\d+\.\d+ \(MIT\)$/m);
+    assert.match(notices, /Permission is hereby granted, free of charge/);
   });
 });
 

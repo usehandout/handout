@@ -9,7 +9,8 @@ name: Release
 # The only workflow in this repository. The code was built and fully tested in Handout's
 # development repository before it was exported here; these jobs re-check the package about to be
 # published and nothing else. `keychain-smoke` installs the packed package on macOS, Windows and
-# Linux and round-trips a credential through the real OS keychain; `publish` waits for it.
+# Linux and round-trips a credential through the real OS keychain; `node22` runs the bundle and the
+# package tests on Node 22, the oldest the package supports; `publish` waits for both.
 
 on:
   push:
@@ -79,8 +80,39 @@ jobs:
             node cli/test/keychain-smoke.mjs "$pkg"
           fi
 
+  # The package supports Node 22 and later (engines >=22): run the bundle and the package tests on
+  # the oldest supported Node before anything is staged (#494 follow-up 5).
+  node22:
+    name: Node 22 floor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: The bundle runs
+        run: |
+          set -euo pipefail
+          node --version
+          node cli/handout.mjs --version
+          node cli/handout.mjs --help > /dev/null
+
+      - name: Test the package
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node --test "cli/test/*.test.mjs"
+
   publish:
-    needs: keychain-smoke
+    needs: [keychain-smoke, node22]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: npm

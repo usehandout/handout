@@ -19525,6 +19525,23 @@ function date4(params) {
 var ULID_PATTERN = /^[0-9a-hjkmnp-tv-z]{26}$/;
 var Ulid = external_exports.string().regex(ULID_PATTERN, { message: "Expected a 26-character id." });
 var IsoInstant = external_exports.iso.datetime();
+var CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/;
+var CONTROL_CHARACTERS_BUT_TAB_AND_LINE_BREAKS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
+var SINGLE_LINE_TEXT_MESSAGE = "Can't contain line breaks, tabs or other control characters.";
+var MULTILINE_TEXT_MESSAGE = "Can't contain control characters other than line breaks and tabs.";
+function hasControlCharacters(text, options = {}) {
+    return (options.multiline === true ? CONTROL_CHARACTERS_BUT_TAB_AND_LINE_BREAKS : CONTROL_CHARACTERS).test(text);
+}
+function singleLineText(schema) {
+    return schema.refine((value) => !hasControlCharacters(value), {
+        message: SINGLE_LINE_TEXT_MESSAGE
+    });
+}
+function multilineText(schema) {
+    return schema.refine((value) => !hasControlCharacters(value, { multiline: true }), {
+        message: MULTILINE_TEXT_MESSAGE
+    });
+}
 var OperatorRole = external_exports.string();
 var CanList = external_exports.array(external_exports.string());
 var ReportReason = external_exports.enum([
@@ -19539,7 +19556,8 @@ var ReportReason = external_exports.enum([
     "intimate_imagery",
     "child_safety",
     "imminent_danger",
-    "official_order"
+    "official_order",
+    "interactive_phishing"
 ]);
 var standard = {
     urgent: false,
@@ -19549,13 +19567,20 @@ var standard = {
     uncapped: false,
     elevatedLift: false
 };
+var phishing = {
+    ...standard,
+    urgent: true,
+    deadline: { hours: 24 },
+    acknowledgeWithinHours: 4
+};
 var REPORT_CATEGORY_POLICY = {
     spam: standard,
     harassment: standard,
     privacy: standard,
     illegal: standard,
     other: standard,
-    phishing: { ...standard, urgent: true, deadline: { hours: 24 }, acknowledgeWithinHours: 4 },
+    phishing,
+    interactive_phishing: phishing,
     malware: { ...standard, urgent: true, deadline: { hours: 24 }, acknowledgeWithinHours: 4 },
     copyright: { ...standard, deadline: { businessDays: 2 } },
     official_order: {
@@ -19689,7 +19714,14 @@ var ReportRecord = external_exports.object({
     acknowledgedAt: external_exports.string().optional(),
     acknowledgedBy: external_exports.string().optional(),
     evidence: external_exports.array(EvidenceItem).optional(),
-    appeal: ReportAppeal.optional()
+    appeal: ReportAppeal.optional(),
+    takedown: external_exports.object({
+        at: external_exports.string(),
+        documentId: Ulid,
+        workspaceId: Ulid,
+        sha256: external_exports.array(external_exports.string()).optional(),
+        liftedAt: external_exports.string().optional()
+    }).optional()
 }).refine((report) => report.targetType === "url" ? report.submittedUrl !== void 0 && report.documentId === void 0 && report.collectionId === void 0 : report.workspaceId !== void 0 && (report.targetType === "document" ? report.documentId !== void 0 && report.collectionId === void 0 : report.collectionId !== void 0 && report.documentId === void 0), {
     message: "A report names exactly one target: documentId for a document, collectionId for a collection."
 });
@@ -19847,6 +19879,7 @@ var DocumentRecord = external_exports.object({
     currentVersionAuthorEmail: external_exports.string().optional(),
     currentVersionNote: external_exports.string().optional(),
     sizeBytes: external_exports.number().int().nonnegative(),
+    sha256: external_exports.string().optional(),
     expiresAt: external_exports.string().optional(),
     revokedAt: external_exports.string().optional(),
     takedown: external_exports.object({
@@ -19897,6 +19930,7 @@ var DocumentVersion = external_exports.object({
     contentType: ContentType,
     objectKey: external_exports.string(),
     sizeBytes: external_exports.number().int().nonnegative(),
+    sha256: external_exports.string().optional(),
     createdAt: external_exports.string(),
     authorUid: external_exports.string(),
     authorEmail: external_exports.string(),
@@ -20033,8 +20067,6 @@ var PreferencesRecord = external_exports.object({
     downgradedAt: external_exports.string().nullable().optional(),
     downgradeGraceEndsAt: external_exports.string().nullable().optional(),
     downgradeWarningSentAt: external_exports.string().nullable().optional(),
-    adminGrantedAt: external_exports.string().optional(),
-    adminGrantReason: external_exports.string().optional(),
     operatorRole: OperatorRole.optional(),
     operatorGrantedAt: external_exports.string().optional(),
     operatorGrantedBy: external_exports.string().optional(),
@@ -20315,8 +20347,7 @@ var WorkspaceRecord = external_exports.object({
     createdBy: external_exports.string(),
     createdAt: external_exports.string(),
     updatedAt: external_exports.string(),
-    deletedAt: external_exports.string().optional(),
-    stats: WorkspaceStatsStamp.optional()
+    deletedAt: external_exports.string().optional()
 });
 var HandleGuard = external_exports.object({ workspaceId: Ulid });
 var COLLECTION_NAME_MAX_LENGTH = 80;
@@ -20434,7 +20465,7 @@ var Pagination = external_exports.object({
 function page(item) {
     return external_exports.object({ items: external_exports.array(item), nextCursor: external_exports.string().optional() });
 }
-var WorkspaceName = external_exports.string().trim().min(1).max(WORKSPACE_NAME_MAX_LENGTH);
+var WorkspaceName = singleLineText(external_exports.string().trim().min(1).max(WORKSPACE_NAME_MAX_LENGTH));
 var CreateWorkspaceRequest = external_exports.object({ handle: Handle, name: WorkspaceName });
 var WorkspaceResponse = external_exports.object({
     id: Ulid,
@@ -20449,8 +20480,7 @@ var WorkspaceResponse = external_exports.object({
     createdAt: external_exports.string(),
     updatedAt: external_exports.string(),
     deletedAt: external_exports.string().optional(),
-    purgeAt: external_exports.string().optional(),
-    can: CanList.optional()
+    purgeAt: external_exports.string().optional()
 });
 var MyWorkspacesResponse = external_exports.object({ items: external_exports.array(WorkspaceResponse) });
 var PatchWorkspaceRequest = external_exports.object({
@@ -20529,11 +20559,14 @@ var UnpublishOverLimitRequest = external_exports.object({ ids: external_exports.
 var CreateCheckoutSessionRequest = external_exports.object({ interval: BillingInterval });
 var CreateCheckoutSessionResponse = external_exports.object({ url: external_exports.string() });
 var CreatePortalSessionResponse = external_exports.object({ url: external_exports.string() });
+var DocumentTitle = multilineText(external_exports.string().max(TITLE_MAX_LENGTH));
 var Labels = external_exports.array(DocumentLabel).max(MAX_LABELS_PER_DOCUMENT, MAX_LABELS_MESSAGE);
+var NewDocumentLabel = singleLineText(external_exports.string().trim().min(1).max(24));
+var NewLabels = external_exports.array(NewDocumentLabel).max(MAX_LABELS_PER_DOCUMENT, MAX_LABELS_MESSAGE);
 var Allowlist = external_exports.array(AllowlistEntry).max(MAX_ALLOWLIST_ENTRIES);
 var ConnectSrc = external_exports.array(ConnectSrcOrigin).max(CONNECT_SRC_MAX_ORIGINS);
 var CreateDocumentRequest = external_exports.object({
-    title: external_exports.string().max(TITLE_MAX_LENGTH).optional(),
+    title: DocumentTitle.optional(),
     contentType: ContentType,
     content: external_exports.string(),
     exposure: Exposure.optional(),
@@ -20544,7 +20577,7 @@ var CreateDocumentRequest = external_exports.object({
     slug: CustomSlug.optional(),
     password: DocumentPassword.optional(),
     branding: DocumentBranding.optional(),
-    labels: Labels.optional(),
+    labels: NewLabels.optional(),
     notifyOnView: external_exports.boolean().optional(),
     maxViews: MaxViews.optional(),
     viewOnly: external_exports.boolean().optional(),
@@ -20590,7 +20623,6 @@ var CreateDocumentResponse = external_exports.object({
 var DocumentCollectionRef = external_exports.object({ slug: external_exports.string(), name: external_exports.string() });
 var ListDocumentsItem = external_exports.object({
     id: Ulid,
-    can: CanList.optional(),
     slug: external_exports.string(),
     customSlug: external_exports.boolean(),
     title: external_exports.string(),
@@ -20609,6 +20641,7 @@ var ListDocumentsItem = external_exports.object({
     unlisted: external_exports.boolean().optional(),
     deletedAt: external_exports.string().optional(),
     purgeAt: external_exports.string().optional(),
+    unpublishedAt: external_exports.string().optional(),
     viewCount: external_exports.number().int().nonnegative().optional(),
     maxViews: external_exports.number().int().positive().optional(),
     opensUsed: external_exports.number().int().nonnegative().optional(),
@@ -20662,11 +20695,12 @@ var OwnerDocumentResponse = DocumentRecord.omit({
     passwordHash: true,
     searchText: true,
     objectKey: true,
+    sha256: true,
+    legalHold: true,
     anonFirstViewNotifiedAt: true,
     expiryWarnedForExpiresAt: true
 }).extend({
     handle: external_exports.string(),
-    can: CanList.optional(),
     url: external_exports.string(),
     passwordProtected: external_exports.boolean().optional(),
     purgeAt: external_exports.string().optional(),
@@ -20697,12 +20731,12 @@ var PatchDocumentRequest = external_exports.object({
     commentsEnabled: external_exports.boolean().optional()
 });
 var PublishVersionRequest = external_exports.object({
-    title: external_exports.string().max(TITLE_MAX_LENGTH).optional(),
+    title: DocumentTitle.optional(),
     contentType: ContentType,
     content: external_exports.string(),
     originalFilename: external_exports.string().max(ORIGINAL_FILENAME_MAX_LENGTH).optional(),
     expectedVersion: external_exports.number().int().positive().optional(),
-    diffSummary: external_exports.string().max(PROPOSAL_DIFF_SUMMARY_MAX_LENGTH).optional()
+    diffSummary: multilineText(external_exports.string().max(PROPOSAL_DIFF_SUMMARY_MAX_LENGTH)).optional()
 });
 var PublishVersionResponse = external_exports.object({
     id: Ulid,
@@ -20761,7 +20795,7 @@ var PruneVersionsResponse = external_exports.object({
 });
 var SendInviteRequest = external_exports.object({
     recipients: external_exports.array(external_exports.email()).min(1).max(MAX_INVITE_RECIPIENTS, MAX_INVITE_RECIPIENTS_MESSAGE),
-    message: external_exports.string().max(2000).optional()
+    message: multilineText(external_exports.string().max(2000)).optional()
 });
 var SendInviteResponse = external_exports.object({
     sent: external_exports.array(external_exports.string()),
@@ -20785,12 +20819,13 @@ var BulkAction = external_exports.enum([
     "unrevoke"
 ]);
 var BulkIds = external_exports.array(Ulid).min(1).max(BULK_MAX_DOCUMENTS, BULK_TOO_MANY_MESSAGE);
+var BulkNewLabels = external_exports.array(NewDocumentLabel).min(1).max(MAX_LABELS_PER_DOCUMENT, MAX_LABELS_MESSAGE);
 var BulkLabels = external_exports.array(DocumentLabel).min(1).max(MAX_LABELS_PER_DOCUMENT, MAX_LABELS_MESSAGE);
 var BulkDocumentsRequest = external_exports.discriminatedUnion("action", [
     external_exports.object({ action: external_exports.literal("trash"), ids: BulkIds }),
     external_exports.object({ action: external_exports.literal("restore"), ids: BulkIds }),
     external_exports.object({ action: external_exports.literal("purge"), ids: BulkIds }),
-    external_exports.object({ action: external_exports.literal("add-labels"), ids: BulkIds, labels: BulkLabels }),
+    external_exports.object({ action: external_exports.literal("add-labels"), ids: BulkIds, labels: BulkNewLabels }),
     external_exports.object({ action: external_exports.literal("remove-labels"), ids: BulkIds, labels: BulkLabels }),
     external_exports.object({ action: external_exports.literal("add-to-collection"), ids: BulkIds, collection: SlugRef }),
     external_exports.object({ action: external_exports.literal("remove-from-collection"), ids: BulkIds, collection: SlugRef }),
@@ -20818,6 +20853,12 @@ var TrashDocumentResponse = external_exports.object({
     slug: external_exports.string(),
     deletedAt: external_exports.string(),
     purgeAt: external_exports.string()
+});
+var UnpublishDocumentResponse = external_exports.object({
+    id: Ulid,
+    slug: external_exports.string(),
+    exposure: external_exports.literal("private"),
+    unpublishedAt: external_exports.string()
 });
 var RestoreFromTrashResponse = external_exports.object({
     id: Ulid,
@@ -20888,7 +20929,7 @@ var AcknowledgmentsResponse = external_exports.object({
 var REQUEST_ACCESS_MESSAGE_MAX_LENGTH = 500;
 var RequestAccessRequest = external_exports.object({
     email: external_exports.email(),
-    message: external_exports.string().max(REQUEST_ACCESS_MESSAGE_MAX_LENGTH).optional()
+    message: multilineText(external_exports.string().max(REQUEST_ACCESS_MESSAGE_MAX_LENGTH)).optional()
 });
 var RequestAccessResponse = external_exports.object({ status: external_exports.enum(["sent", "throttled"]) });
 var SEARCH_MIN_QUERY_LENGTH = 2;
@@ -20937,9 +20978,9 @@ var OwnedSearchResponse = external_exports.object({
     query: external_exports.string(),
     items: external_exports.array(OwnedSearchItem)
 });
-var CollectionName = external_exports.string().trim().min(1).max(COLLECTION_NAME_MAX_LENGTH);
-var CollectionDescription = external_exports.string().max(COLLECTION_DESCRIPTION_MAX_LENGTH);
-var ItemSummary = external_exports.string().max(COLLECTION_ITEM_SUMMARY_MAX_LENGTH);
+var CollectionName = singleLineText(external_exports.string().trim().min(1).max(COLLECTION_NAME_MAX_LENGTH));
+var CollectionDescription = multilineText(external_exports.string().max(COLLECTION_DESCRIPTION_MAX_LENGTH));
+var ItemSummary = multilineText(external_exports.string().max(COLLECTION_ITEM_SUMMARY_MAX_LENGTH));
 var CreateCollectionRequest = external_exports.object({
     name: CollectionName,
     description: CollectionDescription.optional(),
@@ -20961,7 +21002,6 @@ var RenameCollectionResponse = external_exports.object({
 });
 var ListCollectionsItem = external_exports.object({
     id: Ulid,
-    can: CanList.optional(),
     slug: external_exports.string(),
     name: external_exports.string(),
     exposure: Exposure,
@@ -20988,7 +21028,6 @@ var OwnerCollectionItem = external_exports.object({
 var CollectionVisibility = external_exports.record(Exposure, external_exports.array(Ulid));
 var OwnerCollectionResponse = external_exports.object({
     id: Ulid,
-    can: CanList.optional(),
     handle: external_exports.string(),
     slug: external_exports.string(),
     name: external_exports.string(),
@@ -21274,7 +21313,7 @@ var CommentsResponse = external_exports.object({
     viewerIsPublisher: external_exports.boolean().optional()
 });
 var PostCommentRequest = external_exports.object({
-    body: external_exports.string().trim().min(1, "Comment can't be empty.").max(COMMENT_BODY_MAX_LENGTH, "Comment must be at most 2000 characters."),
+    body: multilineText(external_exports.string().trim().min(1, "Comment can't be empty.").max(COMMENT_BODY_MAX_LENGTH, "Comment must be at most 2000 characters.")),
     parentId: Ulid.optional()
 });
 var DeleteCommentResponse = external_exports.object({ id: Ulid, tombstoned: external_exports.boolean() });
@@ -21411,6 +21450,8 @@ var AgeConfirmationRequest = external_exports.object({ thirteenOrOlder: external
 var AgeConfirmationDeclinedResponse = external_exports.object({ deleted: external_exports.literal(true) });
 var SignOutEverywhereResponse = external_exports.object({ revokedAt: external_exports.string() });
 var SESSION_REVOKED_REASON = "session_revoked";
+var CLI_CODE_TTL_SECONDS = 300;
+var CLI_PASTE_REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob";
 var CreateCliCodeRequest = external_exports.object({
     codeChallenge: external_exports.string().regex(/^[A-Za-z0-9_-]{43}$/),
     redirectUri: external_exports.string().max(256)
@@ -21617,10 +21658,23 @@ var RequestInfoRequest = external_exports.object({
     website: external_exports.string().max(500).optional()
 });
 var RequestInfoResponse = external_exports.object({ received: external_exports.literal(true) });
+var AccountLinkRequest = external_exports.object({ email: external_exports.email().max(254) });
+var AccountLinkResponse = external_exports.object({ received: external_exports.literal(true) });
+var SUPPORT_RESPONSE_TIME = "2 business days";
 var CLI_PACKAGE = "@usehandout/cli";
 var CLI_INSTALL_COMMAND = `npm install -g ${CLI_PACKAGE}`;
 var CLI_UPGRADE_COMMAND = `npm install -g ${CLI_PACKAGE}@latest`;
 var CLI_DEFAULT_HOST = "https://usehandout.com";
+var CLI_ERROR_CODES = new Set([
+    "usage",
+    "file",
+    "config",
+    "auth",
+    "network",
+    "response_shape",
+    "cancelled",
+    "version_unsupported"
+]);
 var CliError = class extends Error {
     exitCode;
     code;
@@ -21712,14 +21766,22 @@ function colourEnabled(stream, env, noColorFlag = false) {
     return stream.isTTY === true && env["NO_COLOR"] === void 0 && env["TERM"] !== "dumb" && !noColorFlag;
 }
 function paint(style, text, enabled) {
-    return enabled ? `${ANSI[style]}${text}${RESET}` : text;
+    const safe = terminalSafe(text);
+    return enabled ? `${ANSI[style]}${safe}${RESET}` : safe;
+}
+var TERMINAL_CONTROLS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
+var UNESCAPED_BY_JSON = /[\u007f-\u009f]/g;
+function terminalSafe(text) {
+    return text.replace(TERMINAL_CONTROLS, "");
 }
 function jsonLine(value) {
-    return `${JSON.stringify(value) ?? "null"}
+    const json2 = JSON.stringify(value) ?? "null";
+    const escaped = json2.replace(UNESCAPED_BY_JSON, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+    return `${escaped}
 `;
 }
 function textLine(text) {
-    return `${text.replace(/\n+$/, "")}
+    return `${terminalSafe(text).replace(/\n+$/, "")}
 `;
 }
 var COMMAND_OUTPUT = new Map();
@@ -22049,6 +22111,10 @@ function safeCodePoint(n) {
         return "";
     }
 }
+var SPACE_OR_CONTROL = /[\s\u0000-\u001f\u007f-\u009f]+/g;
+function oneLine(text) {
+    return text.replace(SPACE_OR_CONTROL, " ").trim();
+}
 function humanizeBasename(path) {
     const ext = extname(path);
     const base = basename(path, ext);
@@ -22064,7 +22130,7 @@ function deriveTitle(explicit, type, body, path) {
     if (type === "html") {
         const match = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(body);
         if (match?.[1] !== void 0) {
-            const text = decodeEntities(match[1]).replace(/\s+/g, " ").trim();
+            const text = oneLine(decodeEntities(match[1]));
             if (text !== "")
                 return text.slice(0, TITLE_MAX);
         }
@@ -22072,13 +22138,14 @@ function deriveTitle(explicit, type, body, path) {
     else if (type === "markdown") {
         const match = /^#\s+(.+)$/m.exec(body);
         if (match?.[1] !== void 0) {
-            const text = match[1].trim();
+            const text = oneLine(match[1]);
             if (text !== "")
                 return text.slice(0, TITLE_MAX);
         }
     }
-    return humanizeBasename(path).slice(0, TITLE_MAX);
+    return oneLine(humanizeBasename(path)).slice(0, TITLE_MAX);
 }
+import { randomUUID } from "node:crypto";
 import { createHash, randomBytes } from "node:crypto";
 import { chmod, mkdir, readFile as readFile2, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -22088,8 +22155,8 @@ var cachedVersion;
 function bundledVersion() {
     if (cachedVersion !== void 0)
         return cachedVersion;
-    if ("1.6.0".length > 0) {
-        cachedVersion = "1.6.0";
+    if ("1.7.0".length > 0) {
+        cachedVersion = "1.7.0";
         return cachedVersion;
     }
     try {
@@ -23220,6 +23287,9 @@ async function parsePublishArgs(command, argv, deps) {
         }
         idempotencyKey = key;
     }
+    else if (!dryRun) {
+        idempotencyKey = randomUUID();
+    }
     const collection = raw.collection?.trim();
     let exposure = statedRung;
     if (fresh && exposure === void 0) {
@@ -23807,7 +23877,7 @@ function createTokenSource(options) {
         return credential.idToken;
     };
 }
-import { randomUUID } from "node:crypto";
+import { randomUUID as randomUUID2 } from "node:crypto";
 var noted;
 function noteShapeMismatch(message) {
     noted ??= message;
@@ -23975,6 +24045,12 @@ function apiError(status, body, context, extra = {}) {
         code = "not_found";
         message = notFoundMessage(context);
     }
+    else if (status >= 500) {
+        code = "internal";
+        const text = typeof body === "string" ? body.trim() : "";
+        const excerpt = text === "" || text.startsWith("<") ? "" : `: ${text.slice(0, 200)}`;
+        message = `Handout had a server error (${status}) and could not finish the request${excerpt}. Try again in a few minutes.`;
+    }
     else {
         code = "internal";
         const text = typeof body === "string" ? body : body === void 0 ? "" : safeStringify(body);
@@ -24041,7 +24117,10 @@ function createClient(options) {
         }
         const timeoutMs = spec.timeoutMs ?? (spec.method === "POST" && /\/documents(\/[^/]+\/versions)?$/.test(spec.path) ? TIMEOUT_MS.publish : TIMEOUT_MS.default);
         const url2 = `${apiBase}${spec.path}${buildQuery(spec.query)}`;
-        const attempts = spec.method === "GET" ? RETRY_DELAYS_MS.length + 1 : 1;
+        const keyedWrite = spec.method !== "GET" && spec.idempotencyKey !== void 0;
+        const retryable = spec.method === "GET" || keyedWrite;
+        const attempts = retryable ? RETRY_DELAYS_MS.length + 1 : 1;
+        const retryStatus = (status) => RETRYABLE_STATUSES.has(status) && !(keyedWrite && status === 504);
         let lastError;
         for (let attempt = 0; attempt < attempts; attempt++) {
             if (attempt > 0)
@@ -24053,7 +24132,7 @@ function createClient(options) {
                     ...body === void 0 ? {} : { body },
                     signal: AbortSignal.timeout(timeoutMs)
                 });
-                if (spec.method === "GET" && RETRYABLE_STATUSES.has(response.status) && attempt < attempts - 1) {
+                if (retryable && retryStatus(response.status) && attempt < attempts - 1) {
                     await response.arrayBuffer().catch(() => void 0);
                     lastError = void 0;
                     continue;
@@ -24062,7 +24141,7 @@ function createClient(options) {
             }
             catch (err) {
                 lastError = err;
-                if (attempt < attempts - 1)
+                if (attempt < attempts - 1 && !(keyedWrite && isTimeout(err)))
                     continue;
                 if (isTimeout(err)) {
                     throw networkError(`Handout did not answer within ${Math.round(timeoutMs / 1000)}s (${spec.method} ${spec.path}). Check your connection and try again.`, err);
@@ -24073,7 +24152,7 @@ function createClient(options) {
         throw networkError(`Could not reach Handout (${spec.method} ${spec.path}).`, lastError);
     }
     async function request(spec) {
-        const requestId = randomUUID();
+        const requestId = randomUUID2();
         const bearer = spec.auth !== false;
         let token = bearer ? await options.getToken(false) : void 0;
         let response = await perform(spec, token, requestId);
@@ -24368,6 +24447,12 @@ function createClient(options) {
             method: "POST",
             path: doc(handle, slug, "/trash"),
             schema: TrashDocumentResponse,
+            context: ws(handle, slug)
+        }),
+        unpublishDocument: (handle, slug) => call({
+            method: "POST",
+            path: doc(handle, slug, "/unpublish"),
+            schema: UnpublishDocumentResponse,
             context: ws(handle, slug)
         }),
         restoreDocument: (handle, slug) => call({
@@ -25709,6 +25794,9 @@ async function publishMany(ctx, command, deps = {}) {
             if (err instanceof CliError && items.length > 0) {
                 err.partial = { output: "publish", data: { items: [...items] } };
             }
+            if (options.idempotencyKey !== void 0 && mayHaveGoneThrough(err)) {
+                ctx.warn(`It may have gone through. Check with "handout list", or run the same command again with --idempotency-key ${options.idempotencyKey} to retry without publishing twice.`);
+            }
             throw err;
         }
         const { outcome, kind } = done;
@@ -25731,6 +25819,16 @@ async function publishMany(ctx, command, deps = {}) {
         }
     }
     return result("publish", { items });
+}
+function mayHaveGoneThrough(err) {
+    if (!(err instanceof CliError))
+        return false;
+    if (err.code === "network")
+        return true;
+    if (err instanceof ApiError) {
+        return err.status >= 500 || err.status === 409 && /still being processed/.test(err.message);
+    }
+    return false;
 }
 function reportOutcome(ctx, outcome, kind, batch) {
     ctx.info(`${kind} ${outcome.handle}/${outcome.slug} v${outcome.version} ${outcome.contentType} ${humanizeBytes(outcome.sizeBytes)} ${outcome.exposure}`);
@@ -26048,7 +26146,8 @@ __export(documents_exports, {
     restoreCommand: () => restoreCommand,
     searchDocuments: () => searchDocuments,
     sourceCommand: () => sourceCommand,
-    trashCommand: () => trashCommand
+    trashCommand: () => trashCommand,
+    unpublishCommand: () => unpublishCommand
 });
 import { spawn } from "node:child_process";
 function openerCommand(url2, platform = process.platform) {
@@ -26209,6 +26308,11 @@ var USAGE = {
         synopsis: ["handout trash <slug>"],
         description: "Moves a document to the trash. It is purged automatically after 30 days.",
         examples: ["handout trash q3-report"]
+    }),
+    unpublish: buildUsage({
+        synopsis: ["handout unpublish <slug>"],
+        description: "Takes a document offline without deleting it: it becomes Only me and stops counting toward your live-document limit. Publish it again with handout manage <slug> --exposure <rung>.",
+        examples: ["handout unpublish q3-report"]
     }),
     restore: buildUsage({
         synopsis: ["handout restore <slug>"],
@@ -26594,6 +26698,7 @@ async function moveCommand(ctx) {
     return result("doc-move", moved);
 }
 registerOutput("doc-trash", passthrough((data) => `Moved ${data.slug} to trash (purged automatically on ${data.purgeAt})`));
+registerOutput("doc-unpublish", passthrough((data) => `Unpublished ${data.slug}: only you can open it, and it no longer counts toward your limit`));
 registerOutput("doc-restore", passthrough((data) => `Restored ${data.slug} from trash: ${data.url}`));
 registerOutput("doc-purge", {
     json: (data) => ({ slug: data.slug, purged: true }),
@@ -26606,9 +26711,13 @@ async function singleSlugCommand(ctx, name) {
     const ref = requireRef(scanned.positionals, `${name} requires the document slug (handout ${name} <slug>).`);
     const { handle, slug } = await resolveDocumentRef(ctx, ref);
     const client = await ctx.client();
+    if (name === "unpublish") {
+        return result("doc-unpublish", await client.unpublishDocument(handle, slug));
+    }
     return name === "trash" ? result("doc-trash", await client.trashDocument(handle, slug)) : result("doc-restore", await client.restoreDocument(handle, slug));
 }
 var trashCommand = (ctx) => singleSlugCommand(ctx, "trash");
+var unpublishCommand = (ctx) => singleSlugCommand(ctx, "unpublish");
 var restoreCommand = (ctx) => singleSlugCommand(ctx, "restore");
 async function purgeCommand(ctx) {
     const context = CONTEXT2("purge");
@@ -26800,6 +26909,7 @@ function createDocumentCommands(deps = {}) {
         rename: { usage: USAGE.rename, run: renameCommand },
         move: { usage: USAGE.move, run: moveCommand },
         trash: { usage: USAGE.trash, run: trashCommand },
+        unpublish: { usage: USAGE.unpublish, run: unpublishCommand },
         restore: { usage: USAGE.restore, run: restoreCommand },
         purge: { usage: USAGE.purge, run: purgeCommand },
         invite: { usage: USAGE.invite, run: inviteCommand },
@@ -27937,12 +28047,97 @@ async function completeSignIn(deps, code, pkce) {
         }
     };
 }
+import { readFile as readFile4, rm as rm3 } from "node:fs/promises";
+import { join as join4 } from "node:path";
+function buildPasteAuthUrl(host, pkce) {
+    return `${host}/app/cli-auth?redirect_uri=${encodeURIComponent(CLI_PASTE_REDIRECT_URI)}&code_challenge=${pkce.challenge}&code_challenge_method=S256&state=${pkce.state}`;
+}
+var CODE = /^[A-Za-z0-9_-]{43}$/;
+function parsePastedCode(text) {
+    const code = text.trim();
+    if (!CODE.test(code)) {
+        throw new CliError("That isn't a sign-in code. Copy the code the browser shows after you click Allow; run handout login --paste again for a new one.", { code: "auth" });
+    }
+    return code;
+}
+var PENDING_LOGIN_MAX_SECONDS = 15 * 60 + CLI_CODE_TTL_SECONDS;
+var PASTE_EXPIRED_MESSAGE = "No sign-in is waiting for a code, or it expired after 20 minutes; run handout login --paste again.";
+var PASTE_PENDING_MESSAGE = "When the browser shows the code, run: handout login --code <code> (within 5 minutes of clicking Allow)";
+function pendingLoginPath(host, env) {
+    return join4(configDir(env), `login-pending-${hostHash(host)}.json`);
+}
+async function runPasteLogin(deps) {
+    const pkce = createPkce(deps.random);
+    const url2 = buildPasteAuthUrl(deps.host, pkce);
+    deps.stderr(`Open this link in any browser, sign in and click Allow, then copy the code it shows:
+  ${url2}
+`);
+    if (deps.readCode === void 0) {
+        const path = pendingLoginPath(deps.host, deps.env);
+        if (await readPending(path, deps) !== void 0) {
+            deps.stderr("This replaces a sign-in that was still waiting for its code.\n");
+        }
+        const pending = {
+            v: 1,
+            host: deps.host,
+            verifier: pkce.verifier,
+            createdAt: deps.now().getTime()
+        };
+        await writeFileAtomic(path, `${JSON.stringify(pending)}
+`);
+        deps.stderr(`${PASTE_PENDING_MESSAGE}
+`);
+        return { pending: true };
+    }
+    deps.stderr("Paste the code here and press Enter: ");
+    const code = parsePastedCode(await deps.readCode());
+    return completeSignIn(deps, code, pkce);
+}
+async function readPending(path, deps) {
+    let parsed;
+    try {
+        parsed = JSON.parse(await readFile4(path, "utf8"));
+    }
+    catch (err) {
+        if (isErrno(err, "ENOENT") || err instanceof SyntaxError)
+            return void 0;
+        throw err;
+    }
+    if (typeof parsed !== "object" || parsed === null)
+        return void 0;
+    const row2 = parsed;
+    if (row2.v !== 1 || row2.host !== deps.host || typeof row2.verifier !== "string" || typeof row2.createdAt !== "number" || deps.now().getTime() - row2.createdAt > PENDING_LOGIN_MAX_SECONDS * 1000) {
+        return void 0;
+    }
+    return row2;
+}
+async function finishPasteLogin(deps, pasted) {
+    const code = parsePastedCode(pasted);
+    const path = pendingLoginPath(deps.host, deps.env);
+    const pending = await readPending(path, deps);
+    if (pending === void 0) {
+        await rm3(path, { force: true });
+        throw new CliError(PASTE_EXPIRED_MESSAGE, { code: "auth" });
+    }
+    const result2 = await completeSignIn(deps, code, { verifier: pending.verifier });
+    await rm3(path, { force: true });
+    return result2;
+}
 var LOGIN_USAGE = buildUsage({
-    synopsis: ["handout login [--no-keychain] [--no-browser] [--print-refresh-token]"],
-    description: "Signs in through your browser (OAuth code + PKCE on a loopback redirect). The credential is stored in the OS keychain, or in a private file when no keychain is reachable. With --host, later commands use that Handout site too.",
+    synopsis: [
+        "handout login [--no-keychain] [--no-browser] [--print-refresh-token]",
+        "handout login --paste [--no-keychain] [--print-refresh-token]",
+        "handout login --code <code> [--no-keychain] [--print-refresh-token]"
+    ],
+    description: "Signs in through your browser (OAuth code + PKCE on a loopback redirect). Over SSH, in a container or from a cloud agent, where the browser cannot reach this machine, use --paste: open the link anywhere, then paste the code it shows. The credential is stored in the OS keychain, or in a private file when no keychain is reachable. With --host, later commands use that Handout site too.",
     flags: [
         ["--no-keychain", "Store the credential in a private file instead of the OS keychain"],
         ["--no-browser", "Do not open a browser; open the printed link yourself"],
+        [
+            "--paste",
+            "Sign in by pasting a code: on a terminal it asks for the code; without one (an agent's shell, Git Bash on Windows) finish with --code"
+        ],
+        ["--code <code>", "Finish a --paste sign-in started where no terminal could take the code"],
         [
             "--print-refresh-token",
             "Print only the refresh token (for HANDOUT_REFRESH_TOKEN) and store nothing"
@@ -27951,7 +28146,8 @@ var LOGIN_USAGE = buildUsage({
     examples: [
         "handout login",
         "handout login --host https://handout.example.com",
-        "handout login --no-keychain --no-browser"
+        "handout login --no-keychain --no-browser",
+        "handout login --paste"
     ]
 });
 var LOGOUT_USAGE = buildUsage({
@@ -27968,6 +28164,10 @@ registerOutput("login", {
     json: (data) => data,
     text: (data) => `Signed in as ${data.email ?? "(no email)"} (${data.uid})`
 });
+registerOutput("login-pending", {
+    json: (data) => data,
+    text: () => void 0
+});
 registerOutput("login-refresh-token", {
     json: (data) => data,
     text: (data) => data.refreshToken
@@ -27977,8 +28177,15 @@ registerOutput("logout", {
     text: (data) => data.message
 });
 function parseLoginArgs(args) {
-    const flags = { noKeychain: false, noBrowser: false, printRefreshToken: false };
-    for (const arg of args) {
+    const flags = {
+        noKeychain: false,
+        noBrowser: false,
+        printRefreshToken: false,
+        paste: false,
+        code: void 0
+    };
+    for (let i = 0; i < args.length; i += 1) {
+        const arg = args[i] ?? "";
         const { flag, inline } = splitToken(arg);
         if (inline === void 0 && flag === "--no-keychain")
             flags.noKeychain = true;
@@ -27986,26 +28193,66 @@ function parseLoginArgs(args) {
             flags.noBrowser = true;
         else if (inline === void 0 && flag === "--print-refresh-token")
             flags.printRefreshToken = true;
+        else if (inline === void 0 && flag === "--paste")
+            flags.paste = true;
+        else if (flag === "--code") {
+            const value = inline ?? args[i += 1];
+            if (value === void 0 || value === "")
+                throw usageError(`--code needs a value.
+
+${LOGIN_USAGE}`);
+            flags.code = value;
+        }
         else if (isUnknownFlagToken(arg))
             unknownFlag("on handout login", arg);
         else
             unexpectedArgument("on handout login", arg);
+    }
+    if ((flags.paste || flags.code !== void 0) && flags.noBrowser) {
+        throw usageError(`--no-browser is for the browser sign-in; --paste opens no browser.
+
+${LOGIN_USAGE}`);
+    }
+    if (flags.paste && flags.code !== void 0) {
+        throw usageError(`Use --paste to start a sign-in, then --code to finish it; not both.
+
+${LOGIN_USAGE}`);
     }
     return flags;
 }
 async function runLogin(ctx) {
     const flags = parseLoginArgs(ctx.args);
     const connection = await ctx.connection();
-    const { credential } = await runLoginFlow({
+    const loginDeps = {
         host: ctx.host,
         config: connection.config,
         fetchImpl: ctx.fetchImpl,
         now: ctx.now,
         stderr: (text) => {
             ctx.io.stderr.write(text);
-        },
-        openBrowser: flags.noBrowser ? void 0 : (url2) => launchBrowser(url2)
-    });
+        }
+    };
+    let signedIn;
+    if (flags.code !== void 0) {
+        signedIn = await finishPasteLogin({ ...loginDeps, env: ctx.env }, flags.code);
+    }
+    else if (flags.paste) {
+        const outcome = await runPasteLogin({
+            ...loginDeps,
+            env: ctx.env,
+            readCode: ctx.io.stdin.isTTY === true ? () => ctx.readStdinLine() : void 0
+        });
+        if ("pending" in outcome)
+            return result("login-pending", { pending: true });
+        signedIn = outcome;
+    }
+    else {
+        signedIn = await runLoginFlow({
+            ...loginDeps,
+            openBrowser: flags.noBrowser ? void 0 : (url2) => launchBrowser(url2)
+        });
+    }
+    const { credential } = signedIn;
     if (flags.printRefreshToken) {
         return result("login-refresh-token", { refreshToken: credential.refreshToken });
     }
@@ -28590,9 +28837,9 @@ __export(skill_exports, {
     packagedSkillPath: () => packagedSkillPath
 });
 import { randomBytes as randomBytes3 } from "node:crypto";
-import { access, mkdir as mkdir2, readFile as readFile4, rename as rename2, rm as rm3, writeFile as writeFile3 } from "node:fs/promises";
+import { access, mkdir as mkdir2, readFile as readFile5, rename as rename2, rm as rm4, writeFile as writeFile3 } from "node:fs/promises";
 import { homedir as homedir2 } from "node:os";
-import { dirname as dirname2, isAbsolute, join as join4, resolve } from "node:path";
+import { dirname as dirname2, isAbsolute, join as join5, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 var SKILL_AGENTS = {
     claude: { label: "Claude Code" },
@@ -28613,22 +28860,22 @@ function agentSkillsDir(agent, env, platform = process.platform) {
     if (agent === "claude") {
         const configDir2 = env["CLAUDE_CONFIG_DIR"]?.trim();
         if (configDir2 !== void 0 && configDir2 !== "")
-            return join4(configDir2, "skills");
-        return join4(home(env, platform), ".claude", "skills");
+            return join5(configDir2, "skills");
+        return join5(home(env, platform), ".claude", "skills");
     }
-    return join4(home(env, platform), ".agents", "skills");
+    return join5(home(env, platform), ".agents", "skills");
 }
 function packagedSkillPath(env, moduleUrl = import.meta.url) {
     const override = env["HANDOUT_SKILL_SOURCE"]?.trim();
     if (override !== void 0 && override !== "")
         return resolve(override);
     const here = dirname2(fileURLToPath(moduleUrl));
-    const bundled = "1.6.0".length > 0;
-    return bundled ? join4(here, "SKILL.md") : join4(here, "..", "..", "SKILL.md");
+    const bundled = "1.7.0".length > 0;
+    return bundled ? join5(here, "SKILL.md") : join5(here, "..", "..", "SKILL.md");
 }
 var SETUP_SKILL_FOLDER = "handout-setup";
 function packagedSetupSkillPath(env, moduleUrl = import.meta.url) {
-    return join4(dirname2(packagedSkillPath(env, moduleUrl)), "setup", "SKILL.md");
+    return join5(dirname2(packagedSkillPath(env, moduleUrl)), "setup", "SKILL.md");
 }
 var INSTALL_USAGE = buildUsage({
     synopsis: ["handout skill install --agent claude|codex", "handout skill install --dir <path>"],
@@ -28694,22 +28941,22 @@ function expandHome(path, env) {
     if (path === "~")
         return home(env);
     if (path.startsWith("~/") || path.startsWith("~\\"))
-        return join4(home(env), path.slice(2));
+        return join5(home(env), path.slice(2));
     return path;
 }
 async function readPackaged(source, what) {
     try {
-        return await readFile4(source);
+        return await readFile5(source);
     }
     catch (err) {
         throw fileError(`This CLI's ${what} is missing (${source}): ${errorMessage(err)}. Reinstall the CLI.`, err);
     }
 }
 async function installOne(contents, folder) {
-    const target = join4(folder, "SKILL.md");
+    const target = join5(folder, "SKILL.md");
     let current;
     try {
-        current = await readFile4(target);
+        current = await readFile5(target);
     }
     catch {
         current = void 0;
@@ -28723,7 +28970,7 @@ async function installOne(contents, folder) {
         await rename2(staged, target);
     }
     catch (err) {
-        await rm3(staged, { force: true }).catch(() => void 0);
+        await rm4(staged, { force: true }).catch(() => void 0);
         throw fileError(`Could not write ${target}: ${errorMessage(err)}.`, err);
     }
     return { path: target, status: current === void 0 ? "installed" : "updated" };
@@ -28761,12 +29008,12 @@ ${INSTALL_USAGE}`);
     }
     const main2 = await readPackaged(packagedSkillPath(ctx.env), "SKILL.md");
     const setupSkill = await readPackaged(packagedSetupSkillPath(ctx.env), "setup skill");
-    const folder = join4(skillsDir, SKILL_FOLDER);
+    const folder = join5(skillsDir, SKILL_FOLDER);
     const installed = await installOne(main2, folder);
-    const setup = await installOne(setupSkill, join4(skillsDir, SETUP_SKILL_FOLDER));
+    const setup = await installOne(setupSkill, join5(skillsDir, SETUP_SKILL_FOLDER));
     const legacyFiles = [];
     for (const name of LEGACY_INSTALL_FILES) {
-        if (await exists(join4(folder, name)))
+        if (await exists(join5(folder, name)))
             legacyFiles.push(name);
     }
     const data = {
@@ -28795,8 +29042,8 @@ __export(setup_exports, {
     instructionsPath: () => instructionsPath,
     mergeInstructions: () => mergeInstructions
 });
-import { readFile as readFile5, stat as stat3 } from "node:fs/promises";
-import { basename as basename5, dirname as dirname3, isAbsolute as isAbsolute2, join as join5, resolve as resolve2 } from "node:path";
+import { readFile as readFile6, stat as stat3 } from "node:fs/promises";
+import { basename as basename5, dirname as dirname3, isAbsolute as isAbsolute2, join as join6, resolve as resolve2 } from "node:path";
 var INSTRUCTIONS_VERSION = 1;
 var BEGIN_MARKER = `<!-- handout:begin v${INSTRUCTIONS_VERSION} -->`;
 var END_MARKER = "<!-- handout:end -->";
@@ -28996,14 +29243,14 @@ function instructionsPath(agent, scope, env, cwd, platform = process.platform) {
         return null;
     const file2 = agent === "claude" ? "CLAUDE.md" : "AGENTS.md";
     if (scope === "project")
-        return join5(cwd, file2);
+        return join6(cwd, file2);
     const override = env[agent === "claude" ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME"]?.trim();
     if (override !== void 0 && override !== "")
-        return join5(override, file2);
-    return join5(home(env, platform), agent === "claude" ? ".claude" : ".codex", file2);
+        return join6(override, file2);
+    return join6(home(env, platform), agent === "claude" ? ".claude" : ".codex", file2);
 }
 function shadowingFile(agent, path) {
-    return agent === "codex" && basename5(path) === "AGENTS.md" ? join5(dirname3(path), "AGENTS.override.md") : null;
+    return agent === "codex" && basename5(path) === "AGENTS.md" ? join6(dirname3(path), "AGENTS.override.md") : null;
 }
 var PRINT_USAGE = buildUsage({
     synopsis: [
@@ -29088,7 +29335,7 @@ registerOutput("setup-instructions", {
 });
 async function readIfExists(path) {
     try {
-        return await readFile5(path, "utf8");
+        return await readFile6(path, "utf8");
     }
     catch (err) {
         if (isErrno(err, "ENOENT"))
@@ -29393,8 +29640,8 @@ var commands15 = {
 import { realpathSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath as fileURLToPath2, pathToFileURL } from "node:url";
-import { mkdir as mkdir3, readFile as readFile6, rename as rename3, writeFile as writeFile4 } from "node:fs/promises";
-import { dirname as dirname4, join as join6 } from "node:path";
+import { mkdir as mkdir3, readFile as readFile7, rename as rename3, writeFile as writeFile4 } from "node:fs/promises";
+import { dirname as dirname4, join as join7 } from "node:path";
 function compareVersions(a, b) {
     const left = parseVersion(a);
     const right = parseVersion(b);
@@ -29424,11 +29671,11 @@ function parseVersion(value) {
 var CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 var MANIFEST_TIMEOUT_MS = 2000;
 function stampPath(host, env) {
-    return join6(configDir(env), `version-check-${hostHash(host)}.json`);
+    return join7(configDir(env), `version-check-${hostHash(host)}.json`);
 }
 async function readStamp(path) {
     try {
-        const parsed = JSON.parse(await readFile6(path, "utf8"));
+        const parsed = JSON.parse(await readFile7(path, "utf8"));
         if (typeof parsed !== "object" || parsed === null)
             return void 0;
         const record2 = parsed;
@@ -29526,6 +29773,10 @@ var COMMAND_TREE = {
     rename: { modules: ["documents", "manage"], summary: "Change a document's link" },
     move: { modules: ["documents", "manage"], summary: "Move a document to another workspace" },
     trash: { modules: ["documents", "manage"], summary: "Move a document to the trash" },
+    unpublish: {
+        modules: ["documents", "manage"],
+        summary: "Take a document offline without deleting it"
+    },
     restore: { modules: ["documents", "manage"], summary: "Restore a document from the trash" },
     purge: { modules: ["documents", "manage"], summary: "Permanently delete a trashed document" },
     versions: {
@@ -29708,8 +29959,9 @@ function renderResult(result2, ctx) {
         const text = renderer.text(result2.data, rctx);
         if (typeof text === "string")
             ctx.io.stdout.write(textLine(text));
-        else if (text !== void 0)
-            ctx.io.stdout.write(text);
+        else if (text !== void 0) {
+            ctx.io.stdout.write(ctx.io.stdout.isTTY === true ? terminalSafe(new TextDecoder().decode(text)) : text);
+        }
     }
     for (const note of renderer.notes?.(result2.data, rctx) ?? [])
         ctx.info(note);
@@ -29738,7 +29990,7 @@ function createContext(command, args, global, host, deps) {
             now: deps.now,
             ...deps.sleep === void 0 ? {} : { sleep: deps.sleep },
             onNotice: (line) => {
-                deps.io.stderr.write(`${line}
+                deps.io.stderr.write(`${terminalSafe(line)}
 `);
             }
         });
@@ -29789,7 +30041,7 @@ function createContext(command, args, global, host, deps) {
             deps.io.stderr.write(`${paint("yellow", header, colour)}
 `);
             for (const line of lines)
-                deps.io.stderr.write(`${line}
+                deps.io.stderr.write(`${terminalSafe(line)}
 `);
         },
         confirm: async (prompt) => {
@@ -29798,7 +30050,7 @@ function createContext(command, args, global, host, deps) {
             if (deps.io.stdin.isTTY !== true) {
                 throw usageError(`${command} needs --yes when stdin is not a terminal.`);
             }
-            deps.io.stderr.write(prompt);
+            deps.io.stderr.write(terminalSafe(prompt));
             const answer = await readOneLine(deps.io.stdin);
             return answer !== void 0 && /^y(es)?$/i.test(answer.trim());
         },
@@ -29938,6 +30190,7 @@ async function execute(argv, deps = defaultDeps()) {
     let noColor = false;
     let nudge = Promise.resolve(void 0);
     let exitCode = 0;
+    let usedHost = deps.host;
     resetShapeMismatch();
     try {
         const { global, rest } = extractGlobalFlags(argv, USAGE3);
@@ -29964,14 +30217,15 @@ async function execute(argv, deps = defaultDeps()) {
             const gate = await check2(host);
             nudge = gate.nudge;
             if (gate.warning !== void 0 && !quiet) {
-                deps.io.stderr.write(`${gate.warning}
+                deps.io.stderr.write(`${terminalSafe(gate.warning)}
 `);
             }
         }
+        usedHost = host;
         await runCommand(argv, host === void 0 ? deps : { ...deps, host });
         const mismatch = shapeMismatch();
         if (mismatch !== void 0 && !quiet && !json2) {
-            deps.io.stderr.write(`warning: ${mismatch}
+            deps.io.stderr.write(`warning: ${terminalSafe(mismatch)}
 `);
         }
     }
@@ -30002,8 +30256,13 @@ async function execute(argv, deps = defaultDeps()) {
             deps.io.stderr.write(jsonLine({ error: errorToJson(err) }));
         }
         else {
-            deps.io.stderr.write(`${paint("red", "error:", colour)} ${errorMessage(err)}
+            deps.io.stderr.write(`${paint("red", "error:", colour)} ${terminalSafe(errorMessage(err))}
 `);
+            if (err instanceof CliError && !CLI_ERROR_CODES.has(err.code) && !quiet) {
+                const help = `${usedHost ?? resolveHost(argv, deps.env, void 0)}/app/feedback`;
+                deps.io.stderr.write(`${paint("dim", `Need help? ${help}: we reply within ${SUPPORT_RESPONSE_TIME}.`, colour)}
+`);
+            }
         }
     }
     finally {
