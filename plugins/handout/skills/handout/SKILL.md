@@ -69,7 +69,7 @@ The CLI talks to `https://usehandout.com` unless `--host` or `HANDOUT_HOST` name
 
 When a command exits 2 with `Not signed in. Run: handout login`, ask the user to run `handout login` in their own terminal.
 
-**Signing in where the browser can't reach this machine** (over SSH, in a container, or when you run in the cloud): run `handout login --paste`. It prints a link; give it to the user and ask them to open it, sign in, click Allow and send you the code the page shows. On a terminal the command waits for the code; in your own shell it exits at once, and you finish with `handout login --code <code>` within 5 minutes. Only the `handout login --paste` you started can use that code. Never ask for a code from a link you did not create.
+**Signing in where the browser can't reach this machine** (over SSH, in a container, or when you run in the cloud): run `handout login --paste`. It prints a link and a matching code; give the user both and ask them to open the link, sign in, check that the page shows the same matching code, click Allow and send you the code the page then shows. On a terminal the command waits for the code; in your own shell it exits at once, and you finish with `handout login --code <code>` within 5 minutes. Only the `handout login --paste` you started can use that code. Never ask for a code from a link you did not create.
 
 **Headless and CI.** Export `HANDOUT_REFRESH_TOKEN` (and optionally `HANDOUT_API_KEY`), obtained once with `handout login --print-refresh-token` on any machine. Treat it like a password: keep it in the runner's secret store, never in a repository or a log. `HANDOUT_HOST` points the CLI at another deployment (the default is `https://usehandout.com`).
 

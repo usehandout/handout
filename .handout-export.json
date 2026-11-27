@@ -1,7 +1,7 @@
 {
   "exportedFrom": "handout",
-  "version": "1.7.0",
-  "commit": "e083b309875880e0276329e874c9ae735e325ff9",
+  "version": "1.8.0",
+  "commit": "3be3e4bd76e0cc3841e5a6aaa97e6b0707c986e0",
   "files": {
     ".claude-plugin/marketplace.json": "14599730ac3794f0240e22f9e75db4dc9ed8f2c375bed100aa1c13200162db4e",
     ".github/workflows/release.yml": "58f0bc13e23636a5165e9c53ecbf964a8f0ddc20fe6e77709723d0d842f3a6a4",
@@ -12,15 +12,15 @@
     "cli/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "cli/NOTICE": "e9ce2a4972ad226eb81f5caa21c773c45fb533bddcfe56c0ea3ae18bf2544dff",
     "cli/README.md": "e9e59349c8dd363ccf4f154acc02b25c69f109b15912d9d5f7769ab096fdf527",
-    "cli/SKILL.md": "9d9234ceafde501ba28ba0261db87285fcd2a1564d65a0c3440451b01cfedac4",
+    "cli/SKILL.md": "44391ba34a274ff575a9c83dfcf54cf230ea8b46f010d1e1352a55f8b57461b3",
     "cli/THIRD_PARTY_NOTICES": "85bc99a129c8765fa6cf1b53faa36c079555fd73434c1d5b636ccd0d2ca0faad",
-    "cli/handout.mjs": "22832700aa91f72eb26b381bf9ff1bdc2a955333628bc44b46d766e15489f7a7",
-    "cli/package.json": "826ae9c8c53aeb376d2e8d66fb3797a19c8013a149de23ebebda32016d888441",
+    "cli/handout.mjs": "c0a3a02f6728733278d99dee77040710163014de921433e4a1ed68b74984c916",
+    "cli/package.json": "7079ace4a08eb5cb331bc6d7d804fd134860110a3c7ff105c1b1475a1532e546",
     "cli/setup/SKILL.md": "c67cd28bf6ccbcc3432861bed10f1218826b81190df7af1b297aed274bde381e",
     "cli/test/keychain-smoke.mjs": "8318cae7d77897f55bf12c0953ce686340bbc08fb0b0ab2f2653605a88a19743",
     "cli/test/package.test.mjs": "56c5fe7cd8635583303d4f660699c6ffaa014104cb2d07e45b6fd7609d769613",
-    "plugins/handout/.claude-plugin/plugin.json": "f6a08b3d12c06efb2a4b224e843a8ac7695f55f0bdde50afd07a33503f10c7b3",
-    "plugins/handout/skills/handout/SKILL.md": "9d9234ceafde501ba28ba0261db87285fcd2a1564d65a0c3440451b01cfedac4",
+    "plugins/handout/.claude-plugin/plugin.json": "a0153c52a0450be9728bccb431a4d67cdf0d9732de885c848aa9b487a95aaac7",
+    "plugins/handout/skills/handout/SKILL.md": "44391ba34a274ff575a9c83dfcf54cf230ea8b46f010d1e1352a55f8b57461b3",
     "plugins/handout/skills/setup/SKILL.md": "1b4d4b8acb35925cff8af44e9ec30c1a874679f9f168cdd88c8301ebdd383d95"
   }
 }

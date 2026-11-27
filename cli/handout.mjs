@@ -19719,6 +19719,7 @@ var ReportRecord = external_exports.object({
         at: external_exports.string(),
         documentId: Ulid,
         workspaceId: Ulid,
+        uid: external_exports.string().optional(),
         sha256: external_exports.array(external_exports.string()).optional(),
         liftedAt: external_exports.string().optional()
     }).optional()
@@ -19880,6 +19881,7 @@ var DocumentRecord = external_exports.object({
     currentVersionNote: external_exports.string().optional(),
     sizeBytes: external_exports.number().int().nonnegative(),
     sha256: external_exports.string().optional(),
+    imageSha256: external_exports.array(external_exports.string()).optional(),
     expiresAt: external_exports.string().optional(),
     revokedAt: external_exports.string().optional(),
     takedown: external_exports.object({
@@ -19956,8 +19958,7 @@ var ViewEvent = external_exports.object({
     viewedAt: external_exports.string(),
     viewerType: ViewerType,
     viewerUid: external_exports.string().optional(),
-    viewerEmail: external_exports.string().optional(),
-    viewerName: external_exports.string().optional(),
+    viewerEmailHash: external_exports.string().optional(),
     version: external_exports.number().int().min(1),
     expireAt: external_exports.string()
 });
@@ -20696,6 +20697,7 @@ var OwnerDocumentResponse = DocumentRecord.omit({
     searchText: true,
     objectKey: true,
     sha256: true,
+    imageSha256: true,
     legalHold: true,
     anonFirstViewNotifiedAt: true,
     expiryWarnedForExpiresAt: true
@@ -20894,6 +20896,12 @@ var AckItem = external_exports.object({
     version: external_exports.number().int().min(1),
     acknowledgedAt: external_exports.string()
 });
+var VersionReach = external_exports.object({
+    version: external_exports.number().int().min(1),
+    publishedAt: external_exports.string(),
+    opens: external_exports.number().int().nonnegative().optional(),
+    people: external_exports.number().int().nonnegative().optional()
+});
 var DocumentActivityResponse = external_exports.object({
     id: Ulid,
     slug: external_exports.string(),
@@ -20904,6 +20912,7 @@ var DocumentActivityResponse = external_exports.object({
     recent: external_exports.array(DocumentViewItem),
     daily: external_exports.array(DailyViews),
     uniqueViewers: external_exports.number().int().nonnegative(),
+    byVersion: external_exports.array(VersionReach),
     acknowledgments: external_exports.array(AckItem).optional(),
     totalComments: external_exports.number().int().nonnegative().optional()
 });
@@ -21452,6 +21461,29 @@ var SignOutEverywhereResponse = external_exports.object({ revokedAt: external_ex
 var SESSION_REVOKED_REASON = "session_revoked";
 var CLI_CODE_TTL_SECONDS = 300;
 var CLI_PASTE_REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob";
+var BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+var CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+var MATCH_CODE_BITS = 60;
+function cliMatchCode(codeChallenge) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(codeChallenge))
+        throw new Error("not a PKCE S256 challenge");
+    const bits = new Array(MATCH_CODE_BITS).fill(0);
+    let position = 0;
+    for (const character of codeChallenge) {
+        const value = BASE64URL.indexOf(character);
+        for (let bit = 5; bit >= 0; bit--) {
+            const at = position % MATCH_CODE_BITS;
+            bits[at] = (bits[at] ?? 0) ^ value >> bit & 1;
+            position++;
+        }
+    }
+    let code = "";
+    for (let start = 0; start < MATCH_CODE_BITS; start += 5) {
+        const value = bits.slice(start, start + 5).reduce((sum, bit) => sum << 1 | bit, 0);
+        code += CROCKFORD.charAt(value);
+    }
+    return `${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}`;
+}
 var CreateCliCodeRequest = external_exports.object({
     codeChallenge: external_exports.string().regex(/^[A-Za-z0-9_-]{43}$/),
     redirectUri: external_exports.string().max(256)
@@ -22155,8 +22187,8 @@ var cachedVersion;
 function bundledVersion() {
     if (cachedVersion !== void 0)
         return cachedVersion;
-    if ("1.7.0".length > 0) {
-        cachedVersion = "1.7.0";
+    if ("1.8.0".length > 0) {
+        cachedVersion = "1.8.0";
         return cachedVersion;
     }
     try {
@@ -28053,24 +28085,30 @@ function buildPasteAuthUrl(host, pkce) {
     return `${host}/app/cli-auth?redirect_uri=${encodeURIComponent(CLI_PASTE_REDIRECT_URI)}&code_challenge=${pkce.challenge}&code_challenge_method=S256&state=${pkce.state}`;
 }
 var CODE = /^[A-Za-z0-9_-]{43}$/;
+var MATCHING_CODE = /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
 function parsePastedCode(text) {
     const code = text.trim();
+    if (MATCHING_CODE.test(code.toUpperCase())) {
+        throw new CliError("That is the matching code, for comparing with the page. Paste the sign-in code the browser shows after you click Allow; run handout login --paste again for a new one.", { code: "auth" });
+    }
     if (!CODE.test(code)) {
-        throw new CliError("That isn't a sign-in code. Copy the code the browser shows after you click Allow; run handout login --paste again for a new one.", { code: "auth" });
+        throw new CliError("That isn't a sign-in code. Copy the sign-in code the browser shows after you click Allow; run handout login --paste again for a new one.", { code: "auth" });
     }
     return code;
 }
 var PENDING_LOGIN_MAX_SECONDS = 15 * 60 + CLI_CODE_TTL_SECONDS;
 var PASTE_EXPIRED_MESSAGE = "No sign-in is waiting for a code, or it expired after 20 minutes; run handout login --paste again.";
-var PASTE_PENDING_MESSAGE = "When the browser shows the code, run: handout login --code <code> (within 5 minutes of clicking Allow)";
+var PASTE_PENDING_MESSAGE = "When the browser shows the sign-in code, run: handout login --code <code> (within 5 minutes of clicking Allow)";
 function pendingLoginPath(host, env) {
     return join4(configDir(env), `login-pending-${hostHash(host)}.json`);
 }
 async function runPasteLogin(deps) {
     const pkce = createPkce(deps.random);
     const url2 = buildPasteAuthUrl(deps.host, pkce);
-    deps.stderr(`Open this link in any browser, sign in and click Allow, then copy the code it shows:
+    deps.stderr(`Open this link in any browser and sign in:
   ${url2}
+Matching code: ${cliMatchCode(pkce.challenge)}
+Click Allow only if the page shows this same matching code, then copy the sign-in code it gives you.
 `);
     if (deps.readCode === void 0) {
         const path = pendingLoginPath(deps.host, deps.env);
@@ -28089,7 +28127,7 @@ async function runPasteLogin(deps) {
 `);
         return { pending: true };
     }
-    deps.stderr("Paste the code here and press Enter: ");
+    deps.stderr("Paste the sign-in code here and press Enter: ");
     const code = parsePastedCode(await deps.readCode());
     return completeSignIn(deps, code, pkce);
 }
@@ -28129,7 +28167,7 @@ var LOGIN_USAGE = buildUsage({
         "handout login --paste [--no-keychain] [--print-refresh-token]",
         "handout login --code <code> [--no-keychain] [--print-refresh-token]"
     ],
-    description: "Signs in through your browser (OAuth code + PKCE on a loopback redirect). Over SSH, in a container or from a cloud agent, where the browser cannot reach this machine, use --paste: open the link anywhere, then paste the code it shows. The credential is stored in the OS keychain, or in a private file when no keychain is reachable. With --host, later commands use that Handout site too.",
+    description: "Signs in through your browser (OAuth code + PKCE on a loopback redirect). Over SSH, in a container or from a cloud agent, where the browser cannot reach this machine, use --paste: open the link anywhere, click Allow only if the page shows the matching code printed beside the link, then paste the sign-in code it gives you. The credential is stored in the OS keychain, or in a private file when no keychain is reachable. With --host, later commands use that Handout site too.",
     flags: [
         ["--no-keychain", "Store the credential in a private file instead of the OS keychain"],
         ["--no-browser", "Do not open a browser; open the printed link yourself"],
@@ -28870,7 +28908,7 @@ function packagedSkillPath(env, moduleUrl = import.meta.url) {
     if (override !== void 0 && override !== "")
         return resolve(override);
     const here = dirname2(fileURLToPath(moduleUrl));
-    const bundled = "1.7.0".length > 0;
+    const bundled = "1.8.0".length > 0;
     return bundled ? join5(here, "SKILL.md") : join5(here, "..", "..", "SKILL.md");
 }
 var SETUP_SKILL_FOLDER = "handout-setup";
