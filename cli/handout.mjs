@@ -19898,6 +19898,7 @@ var DocumentRecord = external_exports.object({
         until: external_exports.string().optional()
     }).optional(),
     passwordHash: external_exports.string().optional(),
+    accessRevision: external_exports.number().int().min(1).optional(),
     branding: DocumentBranding.optional(),
     labels: external_exports.array(external_exports.string()).optional(),
     deletedAt: external_exports.string().optional(),
@@ -20055,6 +20056,7 @@ var PreferencesRecord = external_exports.object({
     cliConnectedAt: external_exports.string().optional(),
     ageConfirmedAt: external_exports.string().optional(),
     plusConfirmationSentFor: external_exports.string().optional(),
+    plusConfirmationRejectedFor: external_exports.string().optional(),
     signupCountedAt: external_exports.string().optional(),
     deletionRequestedAt: external_exports.string().optional(),
     suspendedAt: external_exports.string().nullable().default(null),
@@ -20433,6 +20435,7 @@ var ErrorCode = external_exports.enum([
     "comment_limit",
     "gone",
     "payload_too_large",
+    "unsupported_media_type",
     "rate_limited",
     "internal",
     "unavailable",
@@ -20700,6 +20703,7 @@ var OwnerDocumentResponse = DocumentRecord.omit({
     imageSha256: true,
     legalHold: true,
     anonFirstViewNotifiedAt: true,
+    accessRevision: true,
     expiryWarnedForExpiresAt: true
 }).extend({
     handle: external_exports.string(),
@@ -20713,6 +20717,8 @@ var OwnerDocumentResponse = DocumentRecord.omit({
 var PatchDocumentRequest = external_exports.object({
     exposure: Exposure.optional(),
     allowlist: Allowlist.optional(),
+    allowlistAdd: Allowlist.optional(),
+    ifExposure: Exposure.optional(),
     unlisted: external_exports.boolean().optional(),
     publicDirectory: external_exports.boolean().optional(),
     expiresAt: IsoInstant.nullable().optional(),
@@ -20797,13 +20803,15 @@ var PruneVersionsResponse = external_exports.object({
 });
 var SendInviteRequest = external_exports.object({
     recipients: external_exports.array(external_exports.email()).min(1).max(MAX_INVITE_RECIPIENTS, MAX_INVITE_RECIPIENTS_MESSAGE),
-    message: multilineText(external_exports.string().max(2000)).optional()
+    message: multilineText(external_exports.string().max(2000)).optional(),
+    resend: external_exports.boolean().optional()
 });
 var SendInviteResponse = external_exports.object({
     sent: external_exports.array(external_exports.string()),
     failed: external_exports.array(external_exports.string()),
     exposure: Exposure,
-    allowlist: external_exports.array(external_exports.string())
+    allowlist: external_exports.array(external_exports.string()),
+    skipped: external_exports.array(external_exports.string()).optional()
 });
 var BULK_MAX_DOCUMENTS = 100;
 var BULK_TOO_MANY_MESSAGE = `A bulk action can name at most ${BULK_MAX_DOCUMENTS} documents.`;
@@ -21690,8 +21698,19 @@ var RequestInfoRequest = external_exports.object({
     website: external_exports.string().max(500).optional()
 });
 var RequestInfoResponse = external_exports.object({ received: external_exports.literal(true) });
+var BetaInviteCheckRequest = external_exports.object({
+    oobCode: external_exports.string().min(1).max(2048),
+    marker: external_exports.string().min(1).max(512)
+});
+var BetaInviteCheckResponse = external_exports.object({ invite: external_exports.boolean() });
+function signupClosedMessage(email3) {
+    return `Handout is invite-only, and there's no account for ${email3 || "this address"}. If you were invited, sign in with the address your invite was sent to, or use the link in your invite email.`;
+}
+var SIGNUP_CLOSED_MESSAGE = signupClosedMessage();
 var AccountLinkRequest = external_exports.object({ email: external_exports.email().max(254) });
 var AccountLinkResponse = external_exports.object({ received: external_exports.literal(true) });
+var PasswordResetRequest = external_exports.object({ email: external_exports.email().max(254) });
+var AuthEmailResponse = external_exports.object({ received: external_exports.literal(true) });
 var SUPPORT_RESPONSE_TIME = "2 business days";
 var CLI_PACKAGE = "@usehandout/cli";
 var CLI_INSTALL_COMMAND = `npm install -g ${CLI_PACKAGE}`;
@@ -22187,8 +22206,8 @@ var cachedVersion;
 function bundledVersion() {
     if (cachedVersion !== void 0)
         return cachedVersion;
-    if ("1.8.0".length > 0) {
-        cachedVersion = "1.8.0";
+    if ("1.9.0".length > 0) {
+        cachedVersion = "1.9.0";
         return cachedVersion;
     }
     try {
@@ -22994,7 +23013,7 @@ var COMMON_FLAGS = [
     ]
 ];
 var FRESH_FLAGS = [
-    ["--exposure <rung>", "private, people, password or open (default: your account default)"],
+    ["--exposure <audience>", "private, people, password or open (default: your account default)"],
     ["--people <entry>", "Allowed emails or @domains (repeatable; implies --exposure people)"],
     [
         "--invite <email>",
@@ -23229,7 +23248,7 @@ async function parsePublishArgs(command, argv, deps) {
     };
     const statedRung = raw.exposure === void 0 ? void 0 : parseExposure(raw.exposure);
     if (bools.requestAcknowledgment === true && (statedRung === "password" || statedRung === "open")) {
-        throw usageError(`--request-ack cannot be combined with --exposure ${statedRung}: only signed-in readers of a private or people document can acknowledge it.`);
+        throw usageError(`--request-ack cannot be combined with --exposure ${statedRung}: only signed-in readers of an Only me or Specific people document can acknowledge it.`);
     }
     if (command === "upsert" && raw.slug === void 0) {
         throw usageError("upsert requires --slug <custom-slug> to identify the document.");
@@ -23255,7 +23274,7 @@ async function parsePublishArgs(command, argv, deps) {
             secret = fromEnv;
     }
     if (fresh && secret !== void 0 && statedRung !== void 0 && statedRung !== "password") {
-        throw usageError(`--password cannot be combined with --exposure ${statedRung}: password is the only rung that carries a shared password. Use --exposure password.`);
+        throw usageError(`--password cannot be combined with --exposure ${statedRung}: only the Password audience carries a shared password. Use --exposure password.`);
     }
     if (secret !== void 0 && (secret.length < PASSWORD_MIN_LENGTH || secret.length > PASSWORD_MAX_LENGTH)) {
         throw usageError("--password must be 4-128 characters.");
@@ -24762,7 +24781,7 @@ function expectPositionals(scanned, context, max) {
         unexpectedArgument(context, extra);
 }
 var ACCESS_FLAGS = [
-    ["--exposure <rung>", "private, people, password or open"],
+    ["--exposure <audience>", "private, people, password or open"],
     [
         "--people <entry>...",
         "Email addresses or @domains (implies --exposure people; \"\" clears on update)"
@@ -24972,7 +24991,7 @@ async function parseCreateArgs(argv, ctx) {
     }
     const passwordFlag = lastValue(scanned, "--password");
     if (passwordFlag !== void 0 && exposureStated && exposure !== "password") {
-        throw usageError(`--password cannot be combined with --exposure ${exposure}: password is the only rung that carries a shared password. Use --exposure password.`);
+        throw usageError(`--password cannot be combined with --exposure ${exposure}: only the Password audience carries a shared password. Use --exposure password.`);
     }
     const secret = await resolvePasswordInput(passwordFlag, ctx.passwordDeps, {
         fromEnv: exposure === "password"
@@ -24982,7 +25001,7 @@ async function parseCreateArgs(argv, ctx) {
             throw usageError(`--password must be ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters.`);
         }
         if (exposure !== void 0 && exposure !== "password") {
-            throw usageError(`--password cannot be combined with --exposure ${exposure}: password is the only rung that carries a shared password. Use --exposure password.`);
+            throw usageError(`--password cannot be combined with --exposure ${exposure}: only the Password audience carries a shared password. Use --exposure password.`);
         }
         exposure = "password";
     }
@@ -25074,7 +25093,7 @@ async function parseUpdateArgs(argv, ctx) {
         throw usageError("--password and --no-password cannot be used together.");
     }
     if (noPassword && exposure === "password") {
-        throw usageError("--no-password cannot be combined with --exposure password: that rung needs a password. Omit --exposure (or use --exposure open) to remove the password and make the link fully open.");
+        throw usageError("--no-password cannot be combined with --exposure password: the Password audience needs a password. Omit --exposure (or use --exposure open) to remove the password and let anyone with the link open it.");
     }
     const secret = await resolvePasswordInput(passwordFlag, ctx.passwordDeps, {
         fromEnv: exposure === "password" && !noPassword
@@ -25083,10 +25102,10 @@ async function parseUpdateArgs(argv, ctx) {
         throw usageError(`--password must be ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters.`);
     }
     if (secret !== void 0 && exposure !== void 0 && exposure !== "password") {
-        throw usageError(`--password cannot be combined with --exposure ${exposure}: password is the only rung that carries a shared password. Use --exposure password.`);
+        throw usageError(`--password cannot be combined with --exposure ${exposure}: only the Password audience carries a shared password. Use --exposure password.`);
     }
     if (exposure === "password" && secret === void 0) {
-        throw usageError("--exposure password needs --password <secret> in the same call (the server refuses to move a collection onto the password rung without one).");
+        throw usageError("--exposure password needs --password <secret> in the same call (the server refuses to change a collection's audience to Password without one).");
     }
     const allowlist = given(scanned, "--people") ? parsePeople(allValues(scanned, "--people")) : void 0;
     if (allowlist !== void 0 && exposure !== void 0 && exposure !== "people") {
@@ -25902,7 +25921,7 @@ var MANAGE_USAGE = buildUsage({
     synopsis: ["handout manage <slug> <change> [<change> ...]"],
     description: "Changes the settings of a published document. Omitted flags leave a setting untouched; an empty value on a list flag clears it.",
     flags: [
-        ["--exposure <rung>", "private, people, password or open"],
+        ["--exposure <audience>", "private, people, password or open"],
         ["--people <entry>", "Replace the allowlist (emails or @domains; --people \"\" clears)"],
         ["--password <secret> | --no-password", "Set or remove the shared password ('-' reads stdin)"],
         ["--revoke | --restore", "Turn the link off or back on"],
@@ -26000,7 +26019,7 @@ async function parseManageArgs(argv, deps) {
         throw usageError("--password and --no-password cannot be used together.");
     }
     if (seen.has("--no-password") && rung === "password") {
-        throw usageError("--no-password cannot be combined with --exposure password: that rung needs a password. Omit --exposure (or use --exposure open) to remove the password and make the link fully open.");
+        throw usageError("--no-password cannot be combined with --exposure password: the Password audience needs a password. Omit --exposure (or use --exposure open) to remove the password and let anyone with the link open it.");
     }
     let secret;
     if (passwordFlag !== void 0) {
@@ -26015,10 +26034,10 @@ async function parseManageArgs(argv, deps) {
         throw usageError("--password must be 4-128 characters.");
     }
     if (secret !== void 0 && rung !== void 0 && rung !== "password") {
-        throw usageError(`--password cannot be combined with --exposure ${rung}: password is the only rung that carries a shared password. Use --exposure password.`);
+        throw usageError(`--password cannot be combined with --exposure ${rung}: only the Password audience carries a shared password. Use --exposure password.`);
     }
     if (rung === "password" && secret === void 0) {
-        throw usageError("--exposure password needs --password <secret> in the same call (the server refuses to move a document onto the password rung without one).");
+        throw usageError("--exposure password needs --password <secret> in the same call (the server refuses to change a document's audience to Password without one).");
     }
     if (peopleGiven && rung !== void 0 && rung !== "people") {
         throw usageError("--people applies only to --exposure people.");
@@ -26052,7 +26071,7 @@ async function parseManageArgs(argv, deps) {
         throw usageError("--connect-src cannot be combined with --no-interactive.");
     }
     if (flag.requestAcknowledgment === true && (rung === "password" || rung === "open")) {
-        throw usageError(`--request-ack cannot be combined with --exposure ${rung}: only signed-in readers of a private or people document can acknowledge it.`);
+        throw usageError(`--request-ack cannot be combined with --exposure ${rung}: only signed-in readers of an Only me or Specific people document can acknowledge it.`);
     }
     const body = {};
     if (rung !== void 0)
@@ -26298,7 +26317,7 @@ var USAGE = {
     }),
     search: buildUsage({
         synopsis: ["handout search \"<query>\""],
-        description: "Searches titles and the text of Markdown and HTML documents.",
+        description: "Searches titles and the text of Markdown, HTML and PDF documents.",
         examples: ["handout search \"quarterly plan\"", "handout search roadmap --json"]
     }),
     source: buildUsage({
@@ -26343,7 +26362,7 @@ var USAGE = {
     }),
     unpublish: buildUsage({
         synopsis: ["handout unpublish <slug>"],
-        description: "Takes a document offline without deleting it: it becomes Only me and stops counting toward your live-document limit. Publish it again with handout manage <slug> --exposure <rung>.",
+        description: "Takes a document offline without deleting it: it becomes Only me and stops counting toward your live-document limit. Publish it again with handout manage <slug> --exposure <audience>.",
         examples: ["handout unpublish q3-report"]
     }),
     restore: buildUsage({
@@ -26358,7 +26377,7 @@ var USAGE = {
     }),
     invite: buildUsage({
         synopsis: ["handout invite <slug> --to <email> [--to <email> ...] [--message <text>]"],
-        description: "Emails an invitation for a document on the people rung and adds the recipients.",
+        description: "Emails an invitation for a document shared with Specific people and adds the recipients.",
         flags: [
             ["--to <email>", "Recipient (repeatable, up to 25)"],
             ["--message <text>", "A note included in the email (up to 2000 characters)"]
@@ -26590,7 +26609,7 @@ async function getDocumentCommand(ctx) {
         return result("doc-get", { view: "reader", response, host: ctx.host });
     }
 }
-var SEARCH_FOOTER = "Searches titles and the text of Markdown and HTML documents. PDF contents aren't searched.";
+var SEARCH_FOOTER = "Searches titles and the text of Markdown, HTML and PDF documents. Scanned PDFs without a text layer aren't searched.";
 registerOutput("doc-search", {
     json: (data) => data,
     text: (data) => data.items.length === 0 ? `No matches for "${data.query}".` : data.items.map((item) => fields(item.slug, item.matchedIn, item.title, item.snippet)).join("\n"),
@@ -27352,7 +27371,7 @@ function formatWorkspaceGet({ workspace: ws, limits }) {
         ["documents", String(ws.liveDocuments)],
         ["collections", String(ws.collections)],
         ["max document size", humanizeBytes(limits.maxDocumentBytes)],
-        ["rungs", limits.rungs.join(", ")],
+        ["audiences", limits.rungs.map((rung) => EXPOSURE_LABELS[rung]).join(", ")],
         ["branding", branding],
         ["created", ws.createdAt],
         [
@@ -28908,7 +28927,7 @@ function packagedSkillPath(env, moduleUrl = import.meta.url) {
     if (override !== void 0 && override !== "")
         return resolve(override);
     const here = dirname2(fileURLToPath(moduleUrl));
-    const bundled = "1.8.0".length > 0;
+    const bundled = "1.9.0".length > 0;
     return bundled ? join5(here, "SKILL.md") : join5(here, "..", "..", "SKILL.md");
 }
 var SETUP_SKILL_FOLDER = "handout-setup";
@@ -29082,7 +29101,7 @@ __export(setup_exports, {
 });
 import { readFile as readFile6, stat as stat3 } from "node:fs/promises";
 import { basename as basename5, dirname as dirname3, isAbsolute as isAbsolute2, join as join6, resolve as resolve2 } from "node:path";
-var INSTRUCTIONS_VERSION = 1;
+var INSTRUCTIONS_VERSION = 2;
 var BEGIN_MARKER = `<!-- handout:begin v${INSTRUCTIONS_VERSION} -->`;
 var END_MARKER = "<!-- handout:end -->";
 var INSTRUCTION_LINES = [
@@ -29091,6 +29110,7 @@ var INSTRUCTION_LINES = [
     "- After you create a finished, user-facing HTML, Markdown or PDF document, briefly offer to publish it with Handout (the `handout` skill). Skip routine source files, intermediate drafts and secrets, and don't offer again after I decline. Publish only when I ask or approve.",
     "- Before you produce or publish a document, run `handout settings get --json` and follow my saved defaults (format, audience, labels and the rest) unless I say otherwise in the request. Don't change my Handout settings unless I ask.",
     "- For a document that is already published, update the same link (`handout update <slug> <file>`) and keep its audience. Never publish a second copy.",
+    "- Give a new document or collection that only I or invited people can open (`private` or `people`) a short, readable slug that says what it is (`--slug q3-report`). For one that anyone with the link can open (`open`) or that has a password, leave out `--slug` so Handout adds a random ending that can't be guessed.",
     "- Never publish with `--exposure open` (anyone with the link) unless I ask for that.",
     "- After publishing, give me the link exactly as the CLI printed it.",
     "- Labels say what kind of document it is (`plan`, `spec`, `report`); collections say what it belongs to (a project, client or period). Reuse existing labels and ask before inventing one.",
@@ -29600,13 +29620,13 @@ __export(browse_exports, {
 });
 var USAGE2 = buildUsage({
     synopsis: [
-        "handout browse [--query <text>] [--exposure <rung>] [--label <name>] [--publisher <handle>]",
+        "handout browse [--query <text>] [--exposure <audience>] [--label <name>] [--publisher <handle>]",
         "              [--since <when>] [--collection <slug>] [--cursor <token>]"
     ],
     description: "Lists listed documents and collections you can open, most recently updated first (at most 200).",
     flags: [
         ["--query <text>", "Search titles and text"],
-        ["--exposure <rung>", "Only this audience"],
+        ["--exposure <audience>", "Only this audience"],
         ["--label <name>", "Only documents with this label"],
         ["--publisher <handle>", "Only this workspace"],
         ["--since <when>", "Updated since a date/time or a duration like 7d"],
@@ -29921,6 +29941,7 @@ function buildGlobalUsage() {
     for (const [name, entry] of names)
         lines.push(`  ${name.padEnd(nameWidth)}  ${entry.summary}`);
     lines.push("", "Run handout <command> --help for that command's flags.");
+    lines.push("Help: https://usehandout.com/app/feedback");
     return lines.join("\n");
 }
 var USAGE3 = buildGlobalUsage();
