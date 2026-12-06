@@ -77,14 +77,15 @@ This step adds a short Handout section to the agent's instructions file, so that
 
 1. Scope: **global** is the default, every time. It applies to every project on this machine. Offer **project** (only the current directory) as the alternative, and use it only if the user picks it.
 2. Run `handout setup print-instructions --agent <claude|codex|other> --json`. Add `--scope project` only when the user chose project scope. For any other agent, ask where its instructions file is and pass `--file <path>` instead of a scope.
-3. Act on `status`:
+3. The monthly Tidy reminder is one optional extra line, with its own question. When `status` is `new-file`, `add` or `unmarked`, the file has no Handout block yet: ask in plain prose, word for word, "Handout can add one more line to this section: after you publish a document, your agent checks when you last ran a Handout tidy and, if that was more than a month ago or you have never had one, offers to run it. It never starts a tidy without your yes. Add this line?" On a yes, run the command again with `--reminder`; on a no or no answer, with `--no-reminder`. Use that run's `diff` below, and pass the same flag on every later run of this step. When `status` is `replace` or `current`, the file already has a block: `reminder` says whether it has the line. Leave it as it is (a run without a flag carries it), say which it is in one sentence, and pass a flag only if the user asks to change it. Never ask again once the block exists.
+4. Act on `status`:
    - `current`: the file already has this section. Say so; nothing to write.
    - `new-file`, `add` or `replace`: show the user `path` and the exact `diff`, in full, in a code block. Say that it is the only change: the text outside the `<!-- handout:begin vN -->` and `<!-- handout:end -->` markers stays as it is. Then ask: "Write this to `<path>`?"
    - `unmarked`: the file already has a Handout section the user wrote by hand, outside the markers. Follow "A hand-written section" below. Never add the block as a second Handout section, and never keep both.
    - `newer`: the file has a section from a newer CLI. Suggest updating the CLI, and write nothing.
    - `conflict`: the markers are repeated, unbalanced or out of order, or the file has a marked block and also a Handout section of the user's own (`existingSection` says where), or several of them. Show the user where, and write nothing. The user keeps one by hand, then runs this step again.
-4. Write only after an explicit yes (for `unmarked`, a yes to the final diff). Write `proposed` to `path` exactly as given (it is the whole file), and change nothing else. Without a yes, write nothing and move on.
-5. Run the same `print-instructions` command again and check that `status` is now `current`.
+5. Write only after an explicit yes (for `unmarked`, a yes to the final diff). Write `proposed` to `path` exactly as given (it is the whole file), and change nothing else. Without a yes, write nothing and move on.
+6. Run the same `print-instructions` command again and check that `status` is now `current`.
 
 **A hand-written section (`unmarked`).** `existingSection.items` is the user's own entries, numbered from 1 by their position, verbatim; `block` is the standard block; `proposed` and `diff` replace the section with the block alone. The CLI does not decide what to keep. You do, and the user confirms:
 
@@ -94,8 +95,8 @@ This step adds a short Handout section to the agent's instructions file, so that
    - **Yours alone**: the block says nothing like it. Keep it.
    - **Overlaps but adds something**: keep it, and say what it adds. An entry that mixes a covered part with a personal part is kept, never split or shortened.
 3. Show the user that list (each entry's number, its text, your verdict and the reason), and the result: the standard block, then the kept entries under `### My Handout rules` after the end marker. Offer three choices: this merge (recommended), **replace** (the block alone, their entries dropped) and **keep mine** (write nothing). Let them keep or drop any entry; their word beats yours.
-4. Run the same `print-instructions` command with `--keep <their final numbers>` (comma-separated, like `--keep 2,5`; `--keep none` for replace). Show the exact `diff`, in full, in a code block, and say that it is the only change: only that section is replaced, and the rest of the file stays as it is. Ask: "Write this to `<path>`?" Write `proposed` only after an explicit yes. For keep mine, or no answer, write nothing and move on.
-5. After writing, run the command again (without `--keep`): `status` must be `current`, and the kept entries must be in the file below the end marker. Say so.
+4. Run the same `print-instructions` command with `--keep <their final numbers>` (comma-separated, like `--keep 2,5`; `--keep none` for replace), and the reminder flag the user chose. Show the exact `diff`, in full, in a code block, and say that it is the only change: only that section is replaced, and the rest of the file stays as it is. Ask: "Write this to `<path>`?" Write `proposed` only after an explicit yes. For keep mine, or no answer, write nothing and move on.
+5. After writing, run the command again (without `--keep` or a reminder flag): `status` must be `current`, and the kept entries must be in the file below the end marker. Say so.
 
 - If `shadowedBy` is set, Codex reads that file instead of `path`. Tell the user, and ask whether to use `--file <that file>` instead.
 - Running this step again replaces the section between the markers. It never adds a second copy.

@@ -32,12 +32,12 @@ exact change, adds a short Handout section to your agent's instructions. To upda
 
 ## What is here
 
-| Path                                                             | What it is                                                                                                           |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [`cli/`](cli)                                                    | The npm package `@usehandout/cli`: the bundled CLI (`handout.mjs`) and its two skills (`SKILL.md`, `setup/SKILL.md`) |
-| [`.claude-plugin/`](.claude-plugin)                              | The Claude Code plugin marketplace (`usehandout`)                                                                    |
-| [`plugins/handout/`](plugins/handout)                            | The Claude Code plugin: the same two skills (the setup skill as `/handout:setup`)                                    |
-| [`.github/workflows/release.yml`](.github/workflows/release.yml) | Publishes `cli/` to npm, with provenance, when a `skill-v<version>` tag is pushed                                    |
+| Path                                                             | What it is                                                                                                                              |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [`cli/`](cli)                                                    | The npm package `@usehandout/cli`: the bundled CLI (`handout.mjs`) and its three skills (`SKILL.md`, `setup/SKILL.md`, `tidy/SKILL.md`) |
+| [`.claude-plugin/`](.claude-plugin)                              | The Claude Code plugin marketplace (`usehandout`)                                                                                       |
+| [`plugins/handout/`](plugins/handout)                            | The Claude Code plugin: the same three skills (`/handout:setup` and `/handout:tidy` among them)                                         |
+| [`.github/workflows/release.yml`](.github/workflows/release.yml) | Publishes `cli/` to npm, with provenance, when a `skill-v<version>` tag is pushed                                                       |
 
 `cli/handout.mjs` is a single, unminified file, so you can read exactly what runs. It is built in
 Handout's development repository, which is not public. The CLI talks to

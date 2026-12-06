@@ -1245,14 +1245,14 @@ function codePointLength(str2) {
     const units = str2.length;
     if (!highSurrogate.test(str2))
         return units;
-    let count = units;
+    let count2 = units;
     for (let i = 0; i < units - 1; i++) {
         if ((str2.charCodeAt(i) & 64512) === 55296 && (str2.charCodeAt(i + 1) & 64512) === 56320) {
-            count--;
+            count2--;
             i++;
         }
     }
-    return count;
+    return count2;
 }
 function getLengthableOrigin(input2) {
     if (Array.isArray(input2))
@@ -1340,9 +1340,9 @@ var Class = class {
     constructor(..._args) {
     }
 };
-function members(proto, table) {
-    for (const key in table) {
-        const desc = Object.getOwnPropertyDescriptor(table, key);
+function members(proto, table2) {
+    for (const key in table2) {
+        const desc = Object.getOwnPropertyDescriptor(table2, key);
         if (desc.get)
             Object.defineProperty(proto, key, { ...desc, enumerable: false });
         else
@@ -1356,10 +1356,10 @@ function own(inst, key, value, enumerable = true) {
 function hide(inst, key, value) {
     return own(inst, key, value, false);
 }
-function derived(computes, table) {
+function derived(computes, table2) {
     for (const key in computes) {
         const compute = computes[key];
-        Object.defineProperty(table, key, {
+        Object.defineProperty(table2, key, {
             configurable: true,
             enumerable: true,
             get() {
@@ -1370,7 +1370,7 @@ function derived(computes, table) {
             }
         });
     }
-    return table;
+    return table2;
 }
 function defineBound(proto, key, fn) {
     Object.defineProperty(proto, key, {
@@ -3125,12 +3125,12 @@ function isIso7064Mod97(iban3) {
     let remainder = 0;
     const len = iban3.length;
     for (let i = 4; i < len; i++) {
-        const code = iban3.charCodeAt(i);
-        remainder = (code >= 65 ? remainder * 100 + (code - 55) : remainder * 10 + (code - 48)) % 97;
+        const code2 = iban3.charCodeAt(i);
+        remainder = (code2 >= 65 ? remainder * 100 + (code2 - 55) : remainder * 10 + (code2 - 48)) % 97;
     }
     for (let i = 0; i < 4; i++) {
-        const code = iban3.charCodeAt(i);
-        remainder = (code >= 65 ? remainder * 100 + (code - 55) : remainder * 10 + (code - 48)) % 97;
+        const code2 = iban3.charCodeAt(i);
+        remainder = (code2 >= 65 ? remainder * 100 + (code2 - 55) : remainder * 10 + (code2 - 48)) % 97;
     }
     return remainder === 1;
 }
@@ -3159,10 +3159,10 @@ function isValidJWT(token, algorithm = null) {
         const tokensParts = token.split(".");
         if (tokensParts.length !== 3)
             return false;
-        const [header] = tokensParts;
-        if (!header)
+        const [header2] = tokensParts;
+        if (!header2)
             return false;
-        const parsedHeader = JSON.parse(atob(header));
+        const parsedHeader = JSON.parse(atob(header2));
         if ("typ" in parsedHeader && parsedHeader?.typ !== "JWT")
             return false;
         if (!parsedHeader.alg)
@@ -5661,8 +5661,8 @@ function az_default() {
         localeError: error2()
     };
 }
-function getBelarusianPlural(count, one, few, many) {
-    const absCount = Math.abs(count);
+function getBelarusianPlural(count2, one, few, many) {
+    const absCount = Math.abs(count2);
     const lastDigit = absCount % 10;
     const lastTwoDigits = absCount % 100;
     if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -8263,8 +8263,8 @@ function hu_default() {
         localeError: error23()
     };
 }
-function getArmenianPlural(count, one, many) {
-    return Math.abs(count) === 1 ? one : many;
+function getArmenianPlural(count2, one, many) {
+    return Math.abs(count2) === 1 ? one : many;
 }
 function withDefiniteArticle(word) {
     if (!word)
@@ -10952,8 +10952,8 @@ function ro_default() {
         localeError: error45()
     };
 }
-function getRussianPlural(count, one, few, many) {
-    const absCount = Math.abs(count);
+function getRussianPlural(count2, one, few, many) {
+    const absCount = Math.abs(count2);
     const lastDigit = absCount % 10;
     const lastTwoDigits = absCount % 100;
     if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -12967,12 +12967,12 @@ function compileFn(schema, options) {
     doc.write(outputAccessor === null ? `return true;` : `return ${outputAccessor};`);
     const constantNames = ["INVALID", ...ctx.constants.keys()];
     const constantValues = [INVALID, ...ctx.constants.values()];
-    const code = doc.content.join("\n");
+    const code2 = doc.content.join("\n");
     const fullCode = options?.debug ? constantNames.length > 0 ? `// Constants: ${constantNames.join(", ")}
-${code}` : code : "";
+${code2}` : code2 : "";
     const F = Function;
     const factoryCode = `return (input) => {
-${code}
+${code2}
 }`;
     let fn;
     try {
@@ -16035,8 +16035,8 @@ var contributors = {
 function aggregateChecks(schema) {
     const agg = {};
     const def = schema._zod.def;
-    const list = schema._zod.traits.has("$ZodCheck") ? [schema, ...def.checks ?? []] : def.checks ?? [];
-    for (const ch of list)
+    const list2 = schema._zod.traits.has("$ZodCheck") ? [schema, ...def.checks ?? []] : def.checks ?? [];
+    for (const ch of list2)
         contributors[ch._zod.def.check]?.(agg, ch._zod.def);
     const bag = schema._zod.bag;
     if (bag.minimum !== void 0)
@@ -20312,7 +20312,8 @@ var RESERVED_HANDLES = new Set([
     "plus",
     "free",
     "team",
-    "business"
+    "business",
+    "brand"
 ]);
 function normalizeHandle(value) {
     return value.trim().toLowerCase();
@@ -20624,7 +20625,11 @@ var CreateDocumentResponse = external_exports.object({
     warnings: external_exports.array(HtmlLintWarning).optional(),
     collectionAdded: external_exports.literal(false).optional()
 });
-var DocumentCollectionRef = external_exports.object({ slug: external_exports.string(), name: external_exports.string() });
+var DocumentCollectionRef = external_exports.object({
+    handle: external_exports.string().optional(),
+    slug: external_exports.string(),
+    name: external_exports.string()
+});
 var ListDocumentsItem = external_exports.object({
     id: Ulid,
     slug: external_exports.string(),
@@ -20876,7 +20881,7 @@ var RestoreFromTrashResponse = external_exports.object({
     url: external_exports.string(),
     title: external_exports.string().optional(),
     exposure: Exposure.optional(),
-    collections: external_exports.array(external_exports.object({ slug: external_exports.string(), name: external_exports.string() })).optional()
+    collections: external_exports.array(DocumentCollectionRef).optional()
 });
 var DocumentViewItem = external_exports.object({
     viewedAt: external_exports.string(),
@@ -20998,6 +21003,23 @@ var OwnedSearchResponse = external_exports.object({
 var CollectionName = singleLineText(external_exports.string().trim().min(1).max(COLLECTION_NAME_MAX_LENGTH));
 var CollectionDescription = multilineText(external_exports.string().max(COLLECTION_DESCRIPTION_MAX_LENGTH));
 var ItemSummary = multilineText(external_exports.string().max(COLLECTION_ITEM_SUMMARY_MAX_LENGTH));
+function parseCollectionItemRef(ref) {
+    const parts = ref.split("/");
+    if (parts.length > 2)
+        return void 0;
+    const slug = parts.at(-1) ?? "";
+    if (!SlugRef.safeParse(slug).success)
+        return void 0;
+    if (parts.length === 1)
+        return { slug };
+    const handle = normalizeHandle(parts[0] ?? "");
+    if (!isValidHandle(handle) || isReservedHandle(handle))
+        return void 0;
+    return { handle, slug };
+}
+var CollectionItemRef = external_exports.string().refine((ref) => parseCollectionItemRef(ref) !== void 0, {
+    message: "slug must be alphanumeric characters and hyphens only"
+});
 var CreateCollectionRequest = external_exports.object({
     name: CollectionName,
     description: CollectionDescription.optional(),
@@ -21007,7 +21029,7 @@ var CreateCollectionRequest = external_exports.object({
     slug: CustomSlug.optional(),
     expiresAt: IsoInstant.optional(),
     branding: DocumentBranding.optional(),
-    items: external_exports.array(SlugRef).max(MAX_COLLECTION_ITEMS).optional()
+    items: external_exports.array(CollectionItemRef).max(MAX_COLLECTION_ITEMS).optional()
 });
 var CreateCollectionResponse = external_exports.object({ id: Ulid, slug: external_exports.string(), url: external_exports.string() });
 var RenameCollectionRequest = external_exports.object({ slug: CustomSlug });
@@ -21033,6 +21055,7 @@ var ListCollectionsItem = external_exports.object({
 var ListCollectionsResponse = page(ListCollectionsItem);
 var OwnerCollectionItem = external_exports.object({
     documentId: Ulid,
+    handle: external_exports.string().optional(),
     slug: external_exports.string(),
     title: external_exports.string(),
     exposure: Exposure,
@@ -21063,7 +21086,10 @@ var OwnerCollectionResponse = external_exports.object({
     visibility: CollectionVisibility,
     followersRemoved: external_exports.number().int().positive().optional()
 });
-var PatchCollectionItem = external_exports.object({ slug: SlugRef, summary: ItemSummary.optional() });
+var PatchCollectionItem = external_exports.object({
+    slug: CollectionItemRef,
+    summary: ItemSummary.optional()
+});
 var PatchCollectionRequest = external_exports.object({
     name: CollectionName.optional(),
     description: CollectionDescription.nullable().optional(),
@@ -21485,12 +21511,12 @@ function cliMatchCode(codeChallenge) {
             position++;
         }
     }
-    let code = "";
+    let code2 = "";
     for (let start = 0; start < MATCH_CODE_BITS; start += 5) {
         const value = bits.slice(start, start + 5).reduce((sum, bit) => sum << 1 | bit, 0);
-        code += CROCKFORD.charAt(value);
+        code2 += CROCKFORD.charAt(value);
     }
-    return `${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}`;
+    return `${code2.slice(0, 4)}-${code2.slice(4, 8)}-${code2.slice(8)}`;
 }
 var CreateCliCodeRequest = external_exports.object({
     codeChallenge: external_exports.string().regex(/^[A-Za-z0-9_-]{43}$/),
@@ -21979,9 +22005,9 @@ function auditSentence(action, details) {
             };
         }
         case "invites-sent": {
-            const count = num(details, "count");
+            const count2 = num(details, "count");
             return {
-                sentence: count === void 0 ? "Invites sent" : `Invite sent to ${count} ${count === 1 ? "person" : "people"}`,
+                sentence: count2 === void 0 ? "Invites sent" : `Invite sent to ${count2} ${count2 === 1 ? "person" : "people"}`,
                 consumed: ["count"]
             };
         }
@@ -22206,8 +22232,8 @@ var cachedVersion;
 function bundledVersion() {
     if (cachedVersion !== void 0)
         return cachedVersion;
-    if ("1.9.0".length > 0) {
-        cachedVersion = "1.9.0";
+    if ("1.10.0".length > 0) {
+        cachedVersion = "1.10.0";
         return cachedVersion;
     }
     try {
@@ -22418,8 +22444,8 @@ async function pruneLocalConfig(env = process.env) {
         return;
     await writeLocalConfig({}, env);
 }
-function isErrno(err, code) {
-    return typeof err === "object" && err !== null && "code" in err && err.code === code;
+function isErrno(err, code2) {
+    return typeof err === "object" && err !== null && "code" in err && err.code === code2;
 }
 function splitToken(arg) {
     const eq = arg.indexOf("=");
@@ -22835,8 +22861,8 @@ function parseDurationMs(value) {
     return Number(match[1]) * DURATION_UNITS_MS[match[2]];
 }
 function toIsoInstant(ms) {
-    const date5 = new Date(ms);
-    return Number.isNaN(date5.getTime()) ? void 0 : date5.toISOString();
+    const date6 = new Date(ms);
+    return Number.isNaN(date6.getTime()) ? void 0 : date6.toISOString();
 }
 function parseExpires(value, now = new Date()) {
     const text = value.trim();
@@ -23859,7 +23885,7 @@ async function refreshIdToken(credential, deps, onDead) {
         const error62 = body["error"];
         const message = typeof error62 === "object" && error62 !== null ? error62["message"] ?? "" : "";
         const text2 = typeof message === "string" ? message : "";
-        if (DEAD_CREDENTIAL.some((code) => text2.startsWith(code))) {
+        if (DEAD_CREDENTIAL.some((code2) => text2.startsWith(code2))) {
             if (onDead !== void 0)
                 await onDead();
             throw notSignedIn();
@@ -24013,14 +24039,14 @@ function detailString(details, key) {
     return typeof value === "string" ? value : void 0;
 }
 function apiError(status, body, context, extra = {}) {
-    let code;
+    let code2;
     let message;
     let details;
     let requestId = extra.requestId;
     let exitCode = 1;
     const envelope = isErrorEnvelope(body) ? body.error : void 0;
     if (envelope !== void 0) {
-        code = envelope.code;
+        code2 = envelope.code;
         details = envelope.details;
         requestId = envelope.requestId ?? requestId;
         const server = envelope.message;
@@ -24088,29 +24114,29 @@ function apiError(status, body, context, extra = {}) {
         }
     }
     else if (status === 401) {
-        code = "unauthenticated";
+        code2 = "unauthenticated";
         exitCode = 2;
         message = "Authentication failed (401 Unauthorized): the access token was rejected. Run: handout login";
     }
     else if (status === 404) {
-        code = "not_found";
+        code2 = "not_found";
         message = notFoundMessage(context);
     }
     else if (status >= 500) {
-        code = "internal";
+        code2 = "internal";
         const text = typeof body === "string" ? body.trim() : "";
         const excerpt = text === "" || text.startsWith("<") ? "" : `: ${text.slice(0, 200)}`;
         message = `Handout had a server error (${status}) and could not finish the request${excerpt}. Try again in a few minutes.`;
     }
     else {
-        code = "internal";
+        code2 = "internal";
         const text = typeof body === "string" ? body : body === void 0 ? "" : safeStringify(body);
         message = `Handout API request failed (${status}): ${text.slice(0, 500)}`;
     }
     const full = requestId === void 0 ? message : `${message} (request ${requestId})`;
     return new ApiError(full, {
         status,
-        code,
+        code: code2,
         exitCode,
         details,
         requestId,
@@ -24752,9 +24778,9 @@ function scanArgs(argv, spec) {
         if (valueFlags.has(flag)) {
             const taken = takeValue(argv, i, flag, inline, spec.usage);
             i = taken.index;
-            const list = values.get(flag) ?? [];
-            list.push(taken.value);
-            values.set(flag, list);
+            const list2 = values.get(flag) ?? [];
+            list2.push(taken.value);
+            values.set(flag, list2);
         }
         else if (booleanFlags.has(flag) && inline === void 0) {
             seen.add(flag);
@@ -24766,8 +24792,8 @@ function scanArgs(argv, spec) {
     return { positionals, values, seen };
 }
 function lastValue(scanned, flag) {
-    const list = scanned.values.get(flag);
-    return list === void 0 ? void 0 : list[list.length - 1];
+    const list2 = scanned.values.get(flag);
+    return list2 === void 0 ? void 0 : list2[list2.length - 1];
 }
 function allValues(scanned, flag) {
     return scanned.values.get(flag) ?? [];
@@ -24799,7 +24825,10 @@ var CREATE_USAGE = buildUsage({
         ["--description <s>", `At most ${COLLECTION_DESCRIPTION_MAX_LENGTH} characters`],
         ["--slug <link>", "Custom link (3-64 characters)"],
         ...ACCESS_FLAGS,
-        ["--items <doc-slug>...", `Seed documents, in order (at most ${MAX_COLLECTION_ITEMS})`],
+        [
+            "--items <doc-slug>...",
+            "Document slugs, comma-separated. Write <workspace>/<slug> for a document in another of your workspaces."
+        ],
         ["--idempotency-key <key>", "Make a retry safe (1-200 characters)"]
     ],
     examples: [
@@ -24818,11 +24847,15 @@ var UPDATE_USAGE2 = buildUsage({
         ["--no-expires", "Remove the expiry"],
         ["--revoke / --restore", "Turn the link off / back on"],
         ["--clear-branding", "Remove branding"],
-        ["--items <doc-slug>...", "Replace the item list (order kept as given)"]
+        [
+            "--items <doc-slug>...",
+            "Document slugs, comma-separated. Write <workspace>/<slug> for a document in another of your workspaces."
+        ]
     ],
     examples: [
         "handout collections update onboarding --exposure people --people @acme.com",
-        "handout collections update onboarding --items welcome,handbook,faq"
+        "handout collections update onboarding --items welcome,handbook,faq",
+        "handout collections update onboarding --items welcome,your-other-workspace/handbook"
     ]
 });
 var LIST_USAGE = buildUsage({
@@ -24886,7 +24919,7 @@ function parseDocSlugs(flag, raw) {
             const slug = part.trim();
             if (slug === "")
                 continue;
-            if (!SlugRef.safeParse(slug).success) {
+            if (!CollectionItemRef.safeParse(slug).success) {
                 throw usageError(flag === void 0 ? `"${slug}" is not a document slug.` : `${flag} "${slug}" is not a document slug.`);
             }
             out.push(slug);
@@ -25163,12 +25196,13 @@ async function fetchOwnerCollection(client, handle, slug) {
     const summaryBySlug = new Map();
     const items = [];
     for (const item of collection.items) {
+        const ref = item.handle === void 0 || item.handle === collection.handle ? item.slug : `${item.handle}/${item.slug}`;
         if (item.summary !== void 0)
-            summaryBySlug.set(item.slug, item.summary);
+            summaryBySlug.set(ref, item.summary);
         if (item.deletedAt !== void 0)
             continue;
         items.push({
-            slug: item.slug,
+            slug: ref,
             ...item.summary === void 0 ? {} : { summary: item.summary }
         });
     }
@@ -25603,8 +25637,8 @@ function assertPasswordSurvivesUpsert(options, slug) {
         throw usageError(`upsert resolved to an update of the existing document "${slug}", and --password cannot be applied to a version publish (which keeps the document's existing access settings). Set it separately with: handout manage ${slug} --exposure password --password <secret>`);
     }
 }
-function isApiError(err, status, code) {
-    return err instanceof ApiError && err.status === status && err.code === code;
+function isApiError(err, status, code2) {
+    return err instanceof ApiError && err.status === status && err.code === code2;
 }
 function keyFor(options, index, total) {
     if (options.idempotencyKey === void 0)
@@ -26640,9 +26674,9 @@ async function sourceCommand(ctx, writer = nodeWriteFile) {
     const password = await parsePassword(lastValue(scanned, "--password"), ctx.passwordDeps);
     const { handle, slug } = await resolveDocumentRef(ctx, ref);
     const client = await ctx.client();
-    let link;
+    let link2;
     try {
-        link = await client.getPublicSource(handle, slug, { password });
+        link2 = await client.getPublicSource(handle, slug, { password });
     }
     catch (err) {
         if (err instanceof ApiError && err.status === 404) {
@@ -26657,10 +26691,10 @@ ${SOURCE_HINT(slug)}`, {
         }
         throw err;
     }
-    const bytes = await client.fetchSigned(link.url, "source file", link.headers);
+    const bytes = await client.fetchSigned(link2.url, "source file", link2.headers);
     return emitBytes(bytes, {
         out,
-        fallbackName: link.filename,
+        fallbackName: link2.filename,
         saved: (target) => `Saved ${slug} source to ${target}`,
         writer
     });
@@ -27153,11 +27187,11 @@ async function versionsSource(ctx, writer = nodeWriteFile) {
     const version2 = parseVersionNumber(n);
     const { handle, slug } = await resolveDocumentRef(ctx, ref);
     const client = await ctx.client();
-    const link = await client.getVersionSource(handle, slug, version2);
-    const bytes = await client.fetchSigned(link.url, "version source", link.headers);
+    const link2 = await client.getVersionSource(handle, slug, version2);
+    const bytes = await client.fetchSigned(link2.url, "version source", link2.headers);
     return emitBytes(bytes, {
         out,
-        fallbackName: link.filename,
+        fallbackName: link2.filename,
         saved: (target) => `Saved ${slug} v${version2} source to ${target}`,
         writer
     });
@@ -27210,9 +27244,9 @@ async function versionsDiff(ctx) {
     const { handle, slug } = await resolveDocumentRef(ctx, ref);
     const client = await ctx.client();
     const [left, right] = await Promise.all([from, to].map(async (version2) => {
-        const link = await client.getVersionSource(handle, slug, version2);
-        const bytes = await client.fetchSigned(link.url, "version source", link.headers);
-        return { filename: link.filename, bytes };
+        const link2 = await client.getVersionSource(handle, slug, version2);
+        const bytes = await client.fetchSigned(link2.url, "version source", link2.headers);
+        return { filename: link2.filename, bytes };
     }));
     if (left === void 0 || right === void 0)
         throw usageError(VERSIONS_USAGE.diff);
@@ -27279,7 +27313,7 @@ var UPDATE_USAGE3 = buildUsage({
 });
 var DELETE_USAGE2 = buildUsage({
     synopsis: ["handout workspaces delete [handle] [--yes]"],
-    description: "Schedules the workspace and every document in it for deletion in 30 days; members lose access now. Owner only.",
+    description: "Schedules the workspace and every document in it for deletion in 30 days. Owner only.",
     examples: ["handout workspaces delete acme", "handout workspaces delete acme --yes"]
 });
 var RESTORE_USAGE = buildUsage({
@@ -27826,7 +27860,12 @@ var ESCAPES = {
 function escapeHtml(text) {
     return text.replace(/[&<>"']/g, (ch) => ESCAPES[ch] ?? ch);
 }
-var MARK = `<svg class="mark" viewBox="0 0 23 22" aria-hidden="true"><rect x="0" y="16" width="3" height="6"/><rect x="5" y="12" width="3" height="10"/><rect x="10" y="8" width="3" height="14"/><rect x="15" y="4" width="3" height="18"/><rect x="20" y="0" width="3" height="22"/></svg>`;
+var MARK_GLYPH = "M12 0h6v1h-6zM12 1h10v1h-10zM12 2h3v1h-3zM18 2h9v1h-9zM12 3h3v1h-3zM22 3h6v1h-6zM11 4h3v1h-3zM25 4h3v1h-3zM11 5h3v1h-3zM15 5h6v1h-6zM25 5h3v1h-3zM11 6h3v1h-3zM15 6h9v1h-9zM25 6h3v1h-3zM11 7h3v1h-3zM16 7h8v1h-8zM25 7h3v1h-3zM11 8h3v1h-3zM21 8h6v1h-6zM10 9h3v1h-3zM24 9h3v1h-3zM10 10h3v1h-3zM24 10h3v1h-3zM10 11h3v1h-3zM24 11h3v1h-3zM10 12h3v1h-3zM24 12h3v1h-3zM10 13h3v1h-3zM23 13h3v1h-3zM23 14h3v1h-3zM7 15h5v1h-5zM23 15h3v1h-3zM5 16h7v1h-7zM23 16h3v1h-3zM4 17h8v1h-8zM22 17h3v1h-3zM3 18h5v1h-5zM22 18h3v1h-3zM3 19h4v1h-4zM8 19h3v1h-3zM22 19h3v1h-3zM3 20h3v1h-3zM8 20h2v1h-2zM13 20h2v1h-2zM22 20h3v1h-3zM2 21h4v1h-4zM10 21h3v1h-3zM14 21h6v1h-6zM22 21h3v1h-3zM0 22h12v1h-12zM15 22h9v1h-9zM0 23h11v1h-11zM20 23h4v1h-4zM1 24h9v1h-9zM1 25h5v1h-5zM1 26h4v1h-4zM2 27h1v1h-1z";
+var MARK_PAGE = "M7.37 0 16 1.83 13.49 13.63 4.86 11.8ZM8.29 1.42 14.57 2.76 12.56 12.21 6.28 10.88ZM8.68 2.46 13.68 3.52 13.37 4.94 8.38 3.88Z";
+var MARK_JAWS = "M4.05 8.61 6.83 8.61 7.11 8.92 6.97 9.89 6.57 10.26 4.72 10.29 3.73 11.14 3.44 12.28 2.87 11.57 1.74 11.57 2.11 10.35ZM5.8 12.09 7.46 12.38 5.76 14.18 4.2 14.18 4.15 13.3 3.77 12.8 5.19 12.76Z";
+var MARK_WRIST = "M0 12.99 1.6 11.91 2.73 11.91 3.84 13.3 3.87 14.46 1.31 16 0.97 15.74Z";
+var MARK_PIVOT = "M1.66 13.63a0.62 0.62 0 1 0 1.24 0a0.62 0.62 0 1 0 -1.24 0Z";
+var MARK = `<svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path class="glyph" shape-rendering="crispEdges" d="${MARK_GLYPH}"/><g class="drawing" transform="scale(1.75)"><path fill-rule="evenodd" d="${MARK_PAGE}"/><path class="knock" stroke-width="0.74" d="${MARK_JAWS}"/><path class="bold" stroke-width="0.3" d="${MARK_JAWS}"/><path class="knock" stroke-width="0.58" d="${MARK_WRIST}"/><path class="bold" stroke-width="0.3" d="${MARK_WRIST}"/><path class="pivot" d="${MARK_PIVOT}"/></g></svg>`;
 var ICONS = {
     ok: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     error: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6.5M12 17.2v.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`
@@ -27839,7 +27878,12 @@ html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink)}
 body{font:16px/1.5 "Schibsted Grotesk Variable",ui-sans-serif,system-ui,"Segoe UI",Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;min-height:100vh}
 main{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:32px;box-shadow:0 12px 28px rgba(0,0,0,.08)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:-.01em;margin-bottom:28px}
-.mark{width:23px;height:22px;fill:var(--ink)}
+.mark{width:28px;height:28px;flex:none;fill:var(--ink)}
+.mark .drawing{display:none}
+@media (min-resolution:1.5dppx),(-webkit-min-device-pixel-ratio:1.5){.mark .glyph{display:none}.mark .drawing{display:inline}}
+.mark .knock{stroke:var(--surface);stroke-linejoin:round;paint-order:stroke}
+.mark .bold{stroke:var(--ink);stroke-linejoin:round}
+.mark .pivot{fill:var(--surface)}
 .status{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px}
 .status svg{width:24px;height:24px}
 .ok .status{background:var(--ok-bg);color:var(--ok)}
@@ -27924,8 +27968,8 @@ function startCallbackServer(pkce, timeoutMs, host) {
                 });
                 return;
             }
-            const code = url2.searchParams.get("code");
-            if (code === null || code === "") {
+            const code2 = url2.searchParams.get("code");
+            if (code2 === null || code2 === "") {
                 respond(res, 200, {
                     tone: "error",
                     heading: "Sign-in was cancelled",
@@ -27935,7 +27979,7 @@ function startCallbackServer(pkce, timeoutMs, host) {
                 return;
             }
             received = true;
-            settle2({ code, res });
+            settle2({ code: code2, res });
         });
         server.once("error", rejectStart);
         server.listen(0, "127.0.0.1", () => {
@@ -28052,9 +28096,9 @@ async function runLoginFlow(deps) {
         throw err;
     }
 }
-async function completeSignIn(deps, code, pkce) {
+async function completeSignIn(deps, code2, pkce) {
     const apiBase = apiBaseUrl(deps.host, deps.config);
-    const exchange = await postJson(deps, `${apiBase}/public/cli-token`, { code, codeVerifier: pkce.verifier }, "Handout");
+    const exchange = await postJson(deps, `${apiBase}/public/cli-token`, { code: code2, codeVerifier: pkce.verifier }, "Handout");
     if (!exchange.ok) {
         if (exchange.status === 401) {
             throw new CliError("Sign-in could not be completed (the code was rejected or expired); run handout login again.", { code: "auth" });
@@ -28106,14 +28150,14 @@ function buildPasteAuthUrl(host, pkce) {
 var CODE = /^[A-Za-z0-9_-]{43}$/;
 var MATCHING_CODE = /^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
 function parsePastedCode(text) {
-    const code = text.trim();
-    if (MATCHING_CODE.test(code.toUpperCase())) {
+    const code2 = text.trim();
+    if (MATCHING_CODE.test(code2.toUpperCase())) {
         throw new CliError("That is the matching code, for comparing with the page. Paste the sign-in code the browser shows after you click Allow; run handout login --paste again for a new one.", { code: "auth" });
     }
-    if (!CODE.test(code)) {
+    if (!CODE.test(code2)) {
         throw new CliError("That isn't a sign-in code. Copy the sign-in code the browser shows after you click Allow; run handout login --paste again for a new one.", { code: "auth" });
     }
-    return code;
+    return code2;
 }
 var PENDING_LOGIN_MAX_SECONDS = 15 * 60 + CLI_CODE_TTL_SECONDS;
 var PASTE_EXPIRED_MESSAGE = "No sign-in is waiting for a code, or it expired after 20 minutes; run handout login --paste again.";
@@ -28147,8 +28191,8 @@ Click Allow only if the page shows this same matching code, then copy the sign-i
         return { pending: true };
     }
     deps.stderr("Paste the sign-in code here and press Enter: ");
-    const code = parsePastedCode(await deps.readCode());
-    return completeSignIn(deps, code, pkce);
+    const code2 = parsePastedCode(await deps.readCode());
+    return completeSignIn(deps, code2, pkce);
 }
 async function readPending(path, deps) {
     let parsed;
@@ -28169,14 +28213,14 @@ async function readPending(path, deps) {
     return row2;
 }
 async function finishPasteLogin(deps, pasted) {
-    const code = parsePastedCode(pasted);
+    const code2 = parsePastedCode(pasted);
     const path = pendingLoginPath(deps.host, deps.env);
     const pending = await readPending(path, deps);
     if (pending === void 0) {
         await rm3(path, { force: true });
         throw new CliError(PASTE_EXPIRED_MESSAGE, { code: "auth" });
     }
-    const result2 = await completeSignIn(deps, code, { verifier: pending.verifier });
+    const result2 = await completeSignIn(deps, code2, { verifier: pending.verifier });
     await rm3(path, { force: true });
     return result2;
 }
@@ -28838,17 +28882,1201 @@ var commands10 = {
     "labels reorder": { usage: REORDER_USAGE2, run: (ctx) => runEdit(ctx, "reorder") },
     "labels seed": { usage: SEED_USAGE, run: (ctx) => runEdit(ctx, "seed") }
 };
+var tidy_exports = {};
+__export(tidy_exports, {
+    ARCHIVE_COLLECTION_SLUG: () => ARCHIVE_COLLECTION_SLUG,
+    LARGE_COLLECTION_DOCUMENTS: () => LARGE_COLLECTION_DOCUMENTS,
+    LARGE_COLLECTION_SHARE: () => LARGE_COLLECTION_SHARE,
+    MAX_EXCERPT_LENGTH: () => MAX_EXCERPT_LENGTH,
+    TIDY_REPORT_SLUG: () => TIDY_REPORT_SLUG,
+    TIDY_SCHEMA_VERSION: () => TIDY_SCHEMA_VERSION,
+    commands: () => commands11,
+    findTidyPages: () => findTidyPages,
+    formatTidy: () => formatTidy
+});
+import { readFile as readFile5, writeFile as writeFile3 } from "node:fs/promises";
+var SKIPPED_ELEMENTS = new Set([
+    "button",
+    "canvas",
+    "head",
+    "iframe",
+    "noscript",
+    "script",
+    "select",
+    "style",
+    "svg",
+    "template",
+    "textarea"
+]);
+var BREAKING_ELEMENTS = new Set([
+    "address",
+    "article",
+    "aside",
+    "blockquote",
+    "body",
+    "br",
+    "caption",
+    "dd",
+    "details",
+    "div",
+    "dl",
+    "dt",
+    "figcaption",
+    "figure",
+    "footer",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "header",
+    "hr",
+    "li",
+    "main",
+    "nav",
+    "ol",
+    "p",
+    "pre",
+    "section",
+    "summary",
+    "table",
+    "tbody",
+    "td",
+    "th",
+    "thead",
+    "tr",
+    "ul"
+]);
+var ENTITIES = {
+    amp: "&",
+    apos: "'",
+    copy: "\u00A9",
+    gt: ">",
+    hellip: "\u2026",
+    ldquo: "\u201C",
+    lsquo: "\u2018",
+    lt: "<",
+    mdash: "\u2014",
+    middot: "\u00B7",
+    nbsp: " ",
+    ndash: "\u2013",
+    quot: "\"",
+    rarr: "\u2192",
+    rdquo: "\u201D",
+    rsquo: "\u2019",
+    times: "\u00D7"
+};
+function tagEnd(source, from) {
+    let quote = "";
+    let previous = "";
+    for (let i = from; i < source.length; i++) {
+        const char = source[i];
+        if (quote !== "") {
+            if (char === quote)
+                quote = "";
+            continue;
+        }
+        if (char === ">")
+            return i;
+        if ((char === "\"" || char === "'") && previous === "=")
+            quote = char;
+        if (char.trim() !== "")
+            previous = char;
+    }
+    return -1;
+}
+function afterClosingTag(source, name, from) {
+    const closing = new RegExp(`</${name}(?=[\\s/>])`, "gi");
+    closing.lastIndex = from;
+    const match = closing.exec(source);
+    if (match === null)
+        return void 0;
+    const end = source.indexOf(">", match.index);
+    return end === -1 ? source.length : end + 1;
+}
+function withoutTags(source) {
+    const parts = [];
+    const neverClosed = new Set();
+    let at = 0;
+    while (at < source.length) {
+        const open2 = source.indexOf("<", at);
+        if (open2 === -1)
+            break;
+        parts.push(source.slice(at, open2));
+        if (source.startsWith("<!--", open2)) {
+            const end2 = source.indexOf("-->", open2 + 4);
+            at = end2 === -1 ? source.length : end2 + 3;
+            continue;
+        }
+        const opening = /^<(\/?)([a-zA-Z][\w:-]*|[!?])/.exec(source.slice(open2, open2 + 64));
+        if (opening === null) {
+            parts.push("<");
+            at = open2 + 1;
+            continue;
+        }
+        const end = tagEnd(source, open2 + 1);
+        if (end === -1) {
+            at = open2;
+            break;
+        }
+        const name = opening[2].toLowerCase();
+        at = end + 1;
+        if (opening[1] === "" && SKIPPED_ELEMENTS.has(name) && source[end - 1] !== "/") {
+            const closed = neverClosed.has(name) ? void 0 : afterClosingTag(source, name, at);
+            if (closed === void 0)
+                neverClosed.add(name);
+            else
+                at = closed;
+            parts.push(" ");
+        }
+        else if (BREAKING_ELEMENTS.has(name)) {
+            parts.push(" ");
+        }
+    }
+    parts.push(source.slice(at));
+    return parts.join("");
+}
+function decodeEntities2(text) {
+    return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (whole, body) => {
+        if (body[0] !== "#")
+            return Object.hasOwn(ENTITIES, body) ? ENTITIES[body] : whole;
+        const hex3 = body[1] === "x" || body[1] === "X";
+        const code2 = Number.parseInt(body.slice(hex3 ? 2 : 1), hex3 ? 16 : 10);
+        return code2 > 0 && code2 <= 1114111 ? String.fromCodePoint(code2) : " ";
+    });
+}
+var literal2 = (code2) => code2.replaceAll("<", "&lt;");
+function withoutMarkdown(source) {
+    const text = source.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)/, "").replace(/^[ \t]*(```|~~~)[^\n]*\n([\s\S]*?)(?:^[ \t]*\1[^\n]*$|(?![\s\S]))/gm, (_block, _fence, code2) => literal2(code2)).replace(/`([^`\n]*)`/g, (_span, code2) => literal2(code2));
+    return withoutTags(text).replace(/[ \t]+/g, " ").replace(/!\[([^[\]\n]*)\]\([^)\n]{0,2000}\)/g, "$1").replace(/\[([^[\]\n]*)\](?:\([^)\n]{0,2000}\)|\[[^[\]\n]*\])/g, "$1").replace(/^ {0,3}\[[^[\]\n]+\]:[^\n]*$/gm, "").replace(/^[ \t]*\|?(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*(?::?-+:?)?[ \t]*$/gm, "").replace(/^[ \t]*(?:[-*_=][ \t]*){3,}$/gm, "").replace(/^(?:[ \t]*(?:#{1,6}[ \t]+|>[ \t]?|(?:[-+*]|\d+\.)[ \t]+(?:\[[ xX]\][ \t]+)?))+/gm, "").replace(/\*+|~~|`+/g, "").replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "").replace(/\|/g, " ");
+}
+function textExcerpt(source, kind, length) {
+    const stripped = kind === "html" ? withoutTags(source) : withoutMarkdown(source);
+    const text = decodeEntities2(stripped).replace(/\s+/g, " ").trim();
+    return Array.from(text.slice(0, length * 2)).slice(0, length).join("").trimEnd();
+}
+var VERDICTS = ["keep", "update", "archive", "move-out", "trash", "your-call"];
+var MAX_EARLIER_RUNS = 12;
+var REPORT_FORMAT = 1;
+var REPORT_ATTRIBUTE = "data-tidy-report";
+var EMBEDDED = new RegExp(`<div class="tidy" ${REPORT_ATTRIBUTE}="([0-9a-f]+)"`);
+var isFields = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+var isText = (value) => typeof value === "string";
+var isInstant = (value) => isText(value) && !Number.isNaN(Date.parse(value));
+var isCount = (value) => Number.isSafeInteger(value) && value >= 0;
+var isVerdict = (value) => VERDICTS.includes(value);
+var isTextOrNull = (value) => value === null || isText(value);
+function isRun(value) {
+    if (!isFields(value))
+        return false;
+    const { verdicts, changes } = value;
+    return isInstant(value["generatedAt"]) && ["documents", "collections", "labels", "unlabelled", "uncollected"].every((key) => isCount(value[key])) && isFields(verdicts) && VERDICTS.every((verdict) => isCount(verdicts[verdict])) && Array.isArray(changes) && changes.every(isText);
+}
+var isEntry = (value) => isFields(value) && ["id", "workspace", "slug", "title", "reason"].every((key) => isText(value[key])) && isVerdict(value["verdict"]) && isTextOrNull(value["suggestedLabel"]) && isTextOrNull(value["suggestedCollection"]) && typeof value["offline"] === "boolean";
+var isReport = (value) => isFields(value) && value["tidyReport"] === REPORT_FORMAT && isRun(value["run"]) && Array.isArray(value["documents"]) && value["documents"].every(isEntry) && Array.isArray(value["earlier"]) && value["earlier"].every(isRun);
+var encodeReport = (data) => Buffer.from(JSON.stringify(data), "utf8").toString("hex");
+function parseReport(source) {
+    const hex3 = EMBEDDED.exec(source)?.[1];
+    if (hex3 === void 0)
+        return null;
+    try {
+        const value = JSON.parse(Buffer.from(hex3, "hex").toString("utf8"));
+        return isReport(value) ? value : null;
+    }
+    catch {
+        return null;
+    }
+}
+function findByDocument(items, wanted) {
+    return items.find((item) => item.id !== "" && item.id === wanted.id) ?? items.find((item) => (item.id === "" || wanted.id === "") && item.workspace === wanted.workspace && item.slug === wanted.slug);
+}
+var oneLine2 = (value) => value.replace(/\s+/g, " ").trim();
+function optionalText(entry, key, where) {
+    const value = entry[key];
+    if (value === void 0 || value === null)
+        return null;
+    if (!isText(value))
+        throw usageError(`${where}: "${key}" must be a string.`);
+    return oneLine2(value) || null;
+}
+function parseVerdict(value, index) {
+    const where = `--verdicts entry ${index + 1}`;
+    if (!isFields(value))
+        throw usageError(`${where} must be an object.`);
+    const id = optionalText(value, "id", where);
+    const workspace = optionalText(value, "workspace", where);
+    const slug = optionalText(value, "slug", where);
+    if (id === null && (workspace === null || slug === null)) {
+        throw usageError(`${where} needs "id", or "workspace" and "slug".`);
+    }
+    const verdict = value["verdict"];
+    if (!isVerdict(verdict)) {
+        throw usageError(`${where}: "verdict" must be one of ${VERDICTS.join(", ")}.`);
+    }
+    const reason = optionalText(value, "reason", where);
+    if (reason === null)
+        throw usageError(`${where} needs a "reason".`);
+    return {
+        id,
+        workspace,
+        slug,
+        verdict,
+        reason,
+        suggestedLabel: optionalText(value, "suggestedLabel", where),
+        suggestedCollection: optionalText(value, "suggestedCollection", where)
+    };
+}
+function parseVerdictFile(text) {
+    let value;
+    try {
+        value = JSON.parse(text.replace(/^\uFEFF/, ""));
+    }
+    catch (error62) {
+        throw fileError("--verdicts is not valid JSON.", error62);
+    }
+    if (!isFields(value) || value["schemaVersion"] !== 1) {
+        throw usageError("--verdicts must be an object with \"schemaVersion\": 1.");
+    }
+    const { generatedAt, verdicts } = value;
+    if (!isInstant(generatedAt)) {
+        throw usageError("--verdicts needs \"generatedAt\", copied from the figures you judged.");
+    }
+    if (!Array.isArray(verdicts))
+        throw usageError("--verdicts needs a \"verdicts\" list.");
+    return { generatedAt: new Date(generatedAt).toISOString(), verdicts: verdicts.map(parseVerdict) };
+}
+var nameOf = (given2) => given2.workspace !== null && given2.slug !== null ? `${given2.workspace}/${given2.slug}` : given2.id;
+var sameText = (a, b) => a.toLowerCase() === b.toLowerCase();
+var inCollection = (row2, suggested) => row2.collections.some((entry) => sameText(entry.slug, suggested) || sameText(entry.name, suggested));
+var hasLabel = (row2, label) => row2.labels.some((held) => sameText(held, label));
+var needsVerdict = (row2) => !row2.archived && !row2.tidyReport;
+function entryFor(row2, given2) {
+    const { suggestedLabel, suggestedCollection } = given2;
+    return {
+        id: row2.id,
+        workspace: row2.workspace,
+        slug: row2.slug,
+        title: row2.title,
+        verdict: given2.verdict,
+        reason: given2.reason,
+        suggestedLabel: suggestedLabel === null || hasLabel(row2, suggestedLabel) ? null : suggestedLabel,
+        suggestedCollection: suggestedCollection === null || inCollection(row2, suggestedCollection) ? null : suggestedCollection,
+        offline: row2.offline !== null
+    };
+}
+function matchVerdicts(figures, file2, warn) {
+    const matched = new Map();
+    const unknown2 = [];
+    for (const given2 of file2.verdicts) {
+        const row2 = figures.documents.find((item) => item.id === given2.id) ?? figures.documents.find((item) => item.workspace === given2.workspace && item.slug === given2.slug);
+        if (row2 === void 0) {
+            unknown2.push(nameOf(given2));
+        }
+        else if (!needsVerdict(row2)) {
+            warn(`Ignored the verdict for ${row2.workspace}/${row2.slug}: archived documents and the tidy report are not reviewed.`);
+        }
+        else if (matched.has(row2.id)) {
+            throw usageError(`--verdicts names ${row2.workspace}/${row2.slug} twice.`);
+        }
+        else {
+            matched.set(row2.id, given2);
+        }
+    }
+    const reviewed = figures.documents.filter(needsVerdict);
+    const missing = reviewed.filter((row2) => !matched.has(row2.id)).map((row2) => `${row2.workspace}/${row2.slug}`);
+    const problems = [
+        unknown2.length > 0 && `names documents you do not have: ${unknown2.join(", ")}`,
+        missing.length > 0 && `has no verdict for: ${missing.join(", ")}`
+    ].filter((problem) => problem !== false);
+    if (problems.length > 0)
+        throw usageError(`--verdicts ${problems.join("; and ")}.`);
+    return reviewed.map((row2) => ({
+        row: row2,
+        entry: entryFor(row2, matched.get(row2.id))
+    }));
+}
+function followUps(previous, figures) {
+    return previous.documents.flatMap((entry) => {
+        const row2 = findByDocument(figures.documents, entry);
+        if (row2 === void 0)
+            return [`No longer in your library: ${entry.title}`];
+        const { suggestedLabel, suggestedCollection } = entry;
+        return [
+            row2.archived && `Archived: ${row2.title}`,
+            !entry.offline && row2.offline === "unpublished" && `Unpublished: ${row2.title}`,
+            entry.verdict === "update" && Date.parse(row2.lastPublishedAt) > Date.parse(previous.run.generatedAt) && `Updated: ${row2.title}`,
+            suggestedLabel !== null && hasLabel(row2, suggestedLabel) && `Labelled ${suggestedLabel}: ${row2.title}`,
+            !row2.archived && suggestedCollection !== null && inCollection(row2, suggestedCollection) && `Put in ${suggestedCollection}: ${row2.title}`
+        ].filter((change) => change !== false);
+    });
+}
+function buildReport(figures, judged, generatedAt, previous) {
+    const verdicts = Object.fromEntries(VERDICTS.map((verdict) => [
+        verdict,
+        judged.filter(({ entry }) => entry.verdict === verdict).length
+    ]));
+    const rerender = previous?.run.generatedAt === generatedAt;
+    const earlier = previous === null ? [] : rerender ? previous.earlier : [{ ...previous.run, changes: followUps(previous, figures) }, ...previous.earlier];
+    return {
+        tidyReport: REPORT_FORMAT,
+        run: {
+            generatedAt,
+            documents: figures.documents.filter((row2) => !row2.tidyReport).length,
+            collections: figures.totals.collections,
+            labels: figures.totals.labels,
+            unlabelled: figures.gaps.unlabelled.length,
+            uncollected: figures.gaps.uncollected.length,
+            verdicts,
+            changes: []
+        },
+        documents: judged.map(({ entry }) => entry),
+        earlier: earlier.slice(0, MAX_EARLIER_RUNS)
+    };
+}
+var NEAR_LIMIT_SHARE = 0.9;
+var MOST_REVISED = 4;
+var KINDS = [
+    ["Working: done when the work ships", ["plan", "spec", "proposal", "prototype"]],
+    ["Record: done once acted on", ["audit", "report"]],
+    ["Living: kept up to date", ["guide", "tracker", "log", "release-notes"]]
+];
+var GROUPS = [
+    ["archive", "Ready to archive", " a"],
+    ["your-call", "Your call", " c"],
+    ["update", "Needs an update", ""],
+    ["move-out", "Move out of Handout", ""],
+    ["trash", "Trash", ""]
+];
+var AUDIENCE_WORDS = [
+    ["private", "private"],
+    ["people", "shared with named people"],
+    ["password", "behind a password"],
+    ["open", "open to anyone with the link"]
+];
+var SUMMARY_WORDS = {
+    keep: "keep",
+    update: "to update",
+    archive: "to archive",
+    "move-out": "to move out",
+    trash: "to trash",
+    "your-call": "your call"
+};
+var STYLE2 = `  .tidy { --bg: #fbfaf7; --ink: #1f1d1a; --soft: #6b665e; --line: #e4dfd6; --card: #ffffff; --accent: #2f6f5e; --amber: #a8640a; --amberbg: #fdf1dc; --blue: #2c5aa0; --bluebg: #e6eefb; --greenbg: #e3f1ec;
+    background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; padding: 28px 20px 48px; overflow-wrap: break-word; }
+  @media (prefers-color-scheme: dark) {
+    .tidy { --bg: #181715; --ink: #eceae5; --soft: #a39e94; --line: #34312c; --card: #211f1c; --accent: #7cc4b0; --amber: #f0b45c; --amberbg: #3a2c12; --blue: #9dbcf0; --bluebg: #1c2a44; --greenbg: #1b302a; }
+  }
+  .tidy .wrap { max-width: 760px; margin: 0 auto; }
+  .tidy h1 { font-size: 30px; line-height: 1.15; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .tidy h2 { font-size: 21px; margin: 44px 0 6px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .tidy h3 { font-size: 16px; margin: 26px 0 8px; }
+  .tidy p { margin: 0 0 10px; }
+  .tidy a { color: var(--accent); }
+  .tidy .sub { color: var(--soft); margin-bottom: 14px; }
+  .tidy .quiet { color: var(--soft); font-size: 14px; }
+  .tidy .note { background: var(--bluebg); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; margin: 14px 0 0; }
+  .tidy .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0 6px; }
+  .tidy .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 10px; }
+  .tidy .tile .big { font-size: 28px; font-weight: 700; line-height: 1.1; margin: 0; font-variant-numeric: tabular-nums; }
+  .tidy .tile .lab { font-size: 13px; color: var(--soft); margin: 4px 0 0; }
+  .tidy .tile.a { background: var(--amberbg); border-color: transparent; } .tidy .tile.a .big { color: var(--amber); }
+  .tidy .tile.c { background: var(--bluebg); border-color: transparent; } .tidy .tile.c .big { color: var(--blue); }
+  .tidy .tile.k { background: var(--greenbg); border-color: transparent; } .tidy .tile.k .big { color: var(--accent); }
+  .tidy ol.todo { padding-left: 22px; margin: 10px 0 0; } .tidy ol.todo li { margin: 0 0 10px; }
+  .tidy .doc { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
+  .tidy .doc p { margin: 0; } .tidy .doc .t { font-weight: 600; } .tidy .doc .m { margin: 6px 0 6px; } .tidy .doc .r { font-size: 14.5px; }
+  .tidy .chip { display: inline-block; font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--soft); margin: 0 5px 4px 0; }
+  .tidy .chip.coll { border-style: dashed; } .tidy .chip.warn { color: var(--amber); border-color: var(--amber); } .tidy .chip.aud { color: var(--blue); border-color: var(--blue); }
+  .tidy .group { border-left: 4px solid var(--line); padding-left: 14px; margin: 16px 0 0; }
+  .tidy .group.a { border-color: var(--amber); } .tidy .group.c { border-color: var(--blue); }
+  .tidy .bar { margin: 0 0 10px; } .tidy .bl { display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; } .tidy .bl .n { font-variant-numeric: tabular-nums; color: var(--soft); }
+  .tidy .track { background: var(--line); border-radius: 6px; height: 8px; margin-top: 3px; } .tidy .fill { background: var(--accent); border-radius: 6px; height: 8px; }
+  .tidy .bn { font-size: 13px; color: var(--soft); margin: 3px 0 0; }
+  .tidy ul { padding-left: 20px; margin: 8px 0 10px; } .tidy li { margin: 0 0 6px; }
+  .tidy code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; background: var(--line); padding: 1px 5px; border-radius: 4px; }
+  .tidy details { border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin: 10px 0; }
+  .tidy summary { cursor: pointer; padding: 12px 14px; font-weight: 600; }
+  .tidy details .in { padding: 0 14px 12px; }
+  .tidy details .in .doc { background: var(--bg); }
+  .tidy table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 8px 0; } .tidy th, .tidy td { text-align: left; padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tidy th { color: var(--soft); font-weight: 600; font-size: 13px; } .tidy td.num, .tidy th.num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 0; }
+  @media (max-width: 480px) { .tidy .tiles { grid-template-columns: repeat(2, 1fr); } .tidy h1 { font-size: 26px; } }`;
+var ENTITIES2 = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#39;",
+    "=": "&#61;",
+    ":": "&#58;"
+};
+var escape = (value) => value.replace(/[&<>"'=:]/g, (character) => ENTITIES2[character]).replace(/(v)(h)/gi, (_match, v, h) => `${v}&#${h.charCodeAt(0)};`);
+var code = (value) => `<code>${escape(value)}</code>`;
+var codes = (values) => values.map(code).join(", ");
+var date5 = (instant) => new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+}).format(new Date(instant));
+var count = (n) => n.toLocaleString("en-US");
+var are = (n) => n === 1 ? "is" : "are";
+var have = (n) => n === 1 ? "has" : "have";
+var list = (items, attributes = "") => items.length === 0 ? "" : `<ul${attributes}>
+${items.map((item) => `  <li>${item}</li>`).join("\n")}
+</ul>`;
+var table = (head, rows2) => `<table>
+  <tr>${head.map((cell) => `<th>${cell}</th>`).join("")}</tr>
+${rows2.map((row2) => `  <tr>${row2.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("\n")}
+</table>`;
+var figureTable = (rows2) => `<table>
+${rows2.map(([name, value]) => `  <tr><td>${name}</td><td class="num">${value}</td></tr>`).join("\n")}
+</table>`;
+var link = (url2, title) => `<a href="${escape(url2)}">${escape(title)}</a>`;
+var chip = (text, kind = "") => `<span class="chip${kind === "" ? "" : ` ${kind}`}">${escape(text)}</span>`;
+var bar = (name, n, most, note) => `<div class="bar"><div class="bl"><span>${escape(name)}</span><span class="n">${n}</span></div><div class="track"><div class="fill" style="width: ${most === 0 ? 0 : Math.round(n / most * 100)}%"></div></div>${note === "" ? "" : `<p class="bn">${note}</p>`}</div>`;
+var withVerdict = (view, verdict) => view.judged.filter(({ entry }) => entry.verdict === verdict);
+var staying = ({ entry }) => !["archive", "trash", "move-out"].includes(entry.verdict);
+var collectionName = (view, suggested) => view.figures.collections.find((row2) => row2.slug.toLowerCase() === suggested.toLowerCase())?.name ?? suggested;
+function header(view) {
+    const { run } = view.report;
+    const tile = (n, label, kind = "") => `  <div class="tile${kind}"><p class="big">${count(n)}</p><p class="lab">${label}</p></div>`;
+    const optional2 = (verdict, label) => run.verdicts[verdict] > 0 && tile(run.verdicts[verdict], label);
+    const tiles = [
+        tile(run.documents, "documents"),
+        tile(run.collections, "collections"),
+        tile(run.labels, "labels in use"),
+        tile(run.verdicts.keep, "fine as they are", " k"),
+        tile(run.verdicts.archive, "ready to archive", " a"),
+        tile(run.verdicts["your-call"], "need your call", " c"),
+        optional2("update", "need an update"),
+        optional2("move-out", "to move out"),
+        optional2("trash", "to trash")
+    ].filter((entry) => entry !== false);
+    const where = view.workspaces.length === 1 ? `workspace ${escape(view.workspaces[0])}` : `${view.workspaces.length} workspaces`;
+    const archived = view.documents.filter((row2) => row2.archived).length;
+    return [
+        "<h1>Handout Tidy</h1>",
+        `<p class="sub">Run of ${date5(run.generatedAt)} &middot; ${where} &middot; ${plural2(run.documents, "document")}</p>`,
+        archived > 0 && `<p class="quiet">${plural2(archived, "document")} already in the archive ${archived === 1 ? "was" : "were"} not reviewed.</p>`,
+        `<div class="tiles">
+${tiles.join("\n")}
+</div>`
+    ].filter((part) => part !== false).join("\n");
+}
+function decisions(view) {
+    const n = (verdict) => view.report.run.verdicts[verdict];
+    const hasArchive = view.figures.collections.some((row2) => row2.archive);
+    const collect = view.judged.filter((item) => staying(item) && item.entry.suggestedCollection !== null).length;
+    const relabel = view.judged.filter(({ entry }) => entry.suggestedLabel !== null).length;
+    const items = [
+        n("archive") > 0 && `<strong>${hasArchive ? "Move" : "Create an archive collection and move"} ${plural2(n("archive"), "finished document")} ${hasArchive ? "to the archive" : "into it"}.</strong>`,
+        n("your-call") > 0 && `<strong>Answer ${plural2(n("your-call"), "question")}.</strong>`,
+        n("update") > 0 && `<strong>Update ${plural2(n("update"), "document")}.</strong>`,
+        n("move-out") > 0 && `<strong>Move ${plural2(n("move-out"), "document")} out of Handout.</strong>`,
+        n("trash") > 0 && `<strong>Trash ${plural2(n("trash"), "document")}.</strong>`,
+        collect > 0 && `<strong>Put ${plural2(collect, "document")} into the suggested collection${collect === 1 ? "" : "s"}.</strong>`,
+        relabel > 0 && `<strong>Change the label on ${plural2(relabel, "document")}.</strong>`
+    ].filter((item) => item !== false);
+    return [
+        "<h2>What to decide</h2>",
+        items.length === 0 ? "<p>Nothing needs a decision this time.</p>" : `<ol class="todo">
+${items.map((item) => `  <li>${item}</li>`).join("\n")}
+</ol>
+<p class="quiet">Nothing has been changed. Tell your agent which of these to apply.</p>`
+    ].join("\n");
+}
+function card(view, { row: row2, entry }) {
+    const chips = [
+        ...row2.labels.length === 0 ? [chip("no label", "warn")] : row2.labels.map((label) => chip(label)),
+        ...row2.collections.length === 0 ? [chip("no collection", "warn")] : row2.collections.map((collection) => chip(collection.name, "coll")),
+        row2.audience === "private" ? "" : chip(EXPOSURE_LABELS[row2.audience], "aud"),
+        row2.offline === null ? "" : chip(row2.offline.replace("-", " "), "warn"),
+        view.workspaces.length === 1 ? "" : chip(row2.workspace)
+    ].join("");
+    const suggested = [
+        entry.suggestedLabel !== null && `label ${code(entry.suggestedLabel)}`,
+        entry.suggestedCollection !== null && `collection ${escape(collectionName(view, entry.suggestedCollection))}`
+    ].filter((part) => part !== false);
+    return `<div class="doc"><p class="t">${link(row2.url, row2.title)}</p><p class="m">${chips}</p><p class="r">${escape(entry.reason)}</p>${suggested.length === 0 ? "" : `<p class="bn">Suggested ${suggested.join(" &middot; ")}</p>`}</div>`;
+}
+function verdictGroups(view) {
+    const cards = (items) => items.map((item) => card(view, item)).join("\n");
+    const groups = GROUPS.flatMap(([verdict, heading, kind]) => {
+        const items = withVerdict(view, verdict);
+        return items.length === 0 ? [] : [
+            `<h3>${heading} (${items.length})</h3>
+<div class="group${kind}">
+${cards(items)}
+</div>`
+        ];
+    });
+    const fine = withVerdict(view, "keep");
+    return [
+        "<h2>Documents</h2>",
+        "<p class=\"quiet\">Each verdict is about whether the document is still relevant, not whether its contents are accurate.</p>",
+        ...groups,
+        ...fine.length === 0 ? [] : [
+            `<details><summary>Fine as they are (${fine.length})</summary><div class="in">
+${cards(fine)}
+</div></details>`
+        ]
+    ].join("\n");
+}
+function labelUse(figures) {
+    const uses = new Map();
+    for (const row2 of figures.labels) {
+        const key = row2.label.toLowerCase();
+        const seen = uses.get(key);
+        uses.set(key, {
+            name: seen?.name ?? row2.label,
+            documents: (seen?.documents ?? 0) + row2.documents,
+            suggested: (seen?.suggested ?? false) || row2.suggested
+        });
+    }
+    return [...uses.values()].sort((a, b) => b.documents - a.documents || a.name.localeCompare(b.name));
+}
+function standsOut(view, uses) {
+    const used = uses.filter((use) => use.documents > 0);
+    const top = used[0];
+    const unused = uses.filter((use) => use.suggested && use.documents === 0).map((use) => use.name);
+    const once = used.filter((use) => use.documents === 1).map((use) => use.name);
+    const duplicates = view.figures.labels.flatMap((row2) => row2.duplicatesCollection === null ? [] : [
+        `${code(row2.label)} says the same as the collection ${escape(row2.duplicatesCollection.name)}.`
+    ]);
+    const alike = new Set(view.figures.labels.filter((row2) => row2.similarTo.length > 0).map((row2) => [row2.label, ...row2.similarTo].map((label) => label.toLowerCase()).sort().join("\n")));
+    return [
+        top !== void 0 && !top.suggested && `<strong>${code(top.name)} is your most-used label (${plural2(top.documents, "document")}) and is not on your suggested list.</strong>`,
+        unused.length > 0 && `<strong>Suggested and unused:</strong> ${codes(unused)}.`,
+        once.length > 0 && `<strong>${plural2(once.length, "label")} ${are(once.length)} used once:</strong> ${codes(once)}.`,
+        ...duplicates,
+        ...[...alike].map((group) => `<strong>Spelled nearly alike:</strong> ${codes(group.split("\n"))}.`)
+    ].filter((item) => item !== false);
+}
+function labelSection(view) {
+    const uses = labelUse(view.figures);
+    const used = uses.filter((use) => use.documents > 0);
+    const labelled = view.documents.filter((row2) => row2.labels.length > 0).length;
+    const unlabelled = view.documents.length - labelled;
+    const most = used[0]?.documents ?? 0;
+    const note = (use) => use.suggested ? "" : `${use.documents === 1 ? "used once, " : ""}not on your suggested list`;
+    const findings = standsOut(view, uses);
+    const changes = view.judged.filter(({ entry }) => entry.suggestedLabel !== null);
+    const kindOf = (row2) => {
+        if (row2.labels.length === 0)
+            return "No label";
+        const held = row2.labels.map((label) => label.toLowerCase().replaceAll(" ", "-"));
+        return KINDS.find(([, labels]) => labels.some((label) => held.includes(label)))?.[0] ?? "Other";
+    };
+    const kinds = [...KINDS, ["Other", []], ["No label", []]];
+    return [
+        "<h2>Labels</h2>",
+        `<p>${plural2(used.length, "label")} ${are(used.length)} in use across ${plural2(labelled, "document")}. ${plural2(unlabelled, "document")} ${have(unlabelled)} no label.</p>`,
+        ...used.map((use) => bar(use.name, use.documents, most, note(use))),
+        "<h3>What stands out</h3>",
+        findings.length === 0 ? "<p>Nothing stands out.</p>" : list(findings),
+        "<h3>Suggested label changes</h3>",
+        changes.length === 0 ? "<p>None.</p>" : table(["Document", "Now", "Suggested"], changes.map(({ row: row2, entry }) => [
+            link(row2.url, row2.title),
+            row2.labels.length === 0 ? "none" : codes(row2.labels),
+            code(entry.suggestedLabel)
+        ])),
+        "<h3>By how a document goes stale</h3>",
+        `<table>
+  <tr><th>Kind</th><th>Labels</th><th class="num">Documents</th></tr>
+${kinds.map(([kind, labels]) => `  <tr><td>${kind}</td><td>${labels.join(", ")}</td><td class="num">${view.documents.filter((row2) => kindOf(row2) === kind).length}</td></tr>`).join("\n")}
+</table>`
+    ].join("\n");
+}
+function sizeFindings(view) {
+    const named = (flag) => view.figures.collections.filter((row2) => row2.flags.includes(flag)).map((row2) => row2.name);
+    const group = (names, words) => names.length > 0 && `<strong>${words}:</strong> ${names.map(escape).join(", ")}.`;
+    const large = view.figures.collections.filter((row2) => row2.flags.includes("large")).map((row2) => `<strong>${escape(row2.name)} is broad:</strong> it holds ${Math.round(row2.share * 100)}% of your library.`);
+    return [
+        ...large,
+        group(named("empty"), "Empty"),
+        group(named("one-document"), "Holding one document"),
+        group(named("two-documents"), "Holding two documents")
+    ].filter((item) => item !== false);
+}
+function collectionSection(view) {
+    const { collections } = view.figures;
+    const collected = view.documents.filter((row2) => row2.collections.length > 0).length;
+    const several = view.documents.filter((row2) => row2.collections.length > 1).length;
+    const loose = view.judged.filter(({ row: row2 }) => row2.collections.length === 0);
+    const uncollected = view.documents.length - collected;
+    const sorted = [...collections].sort((a, b) => b.documents - a.documents || a.name.localeCompare(b.name));
+    const most = sorted[0]?.documents ?? 0;
+    const note = (row2) => {
+        if (row2.archive)
+            return "the archive";
+        if (row2.flags.includes("empty"))
+            return "empty";
+        if (row2.flags.includes("one-document"))
+            return "one document";
+        return row2.flags.includes("large") ? "a large share of the library" : "";
+    };
+    const name = (row2) => view.workspaces.length === 1 ? row2.name : `${row2.name} (${row2.workspace})`;
+    const home2 = ({ entry }) => entry.suggestedCollection !== null ? escape(collectionName(view, entry.suggestedCollection)) : entry.verdict === "archive" ? "Archive" : "&ndash;";
+    const findings = sizeFindings(view);
+    return [
+        "<h2>Collections</h2>",
+        `<p>${collected} of ${plural2(view.documents.length, "document")} ${are(collected)} in a collection. ${uncollected} ${are(uncollected)} in none. ${several === 0 ? "No document is" : `${several} ${are(several)}`} in more than one.</p>`,
+        ...sorted.map((row2) => bar(name(row2), row2.documents, most, note(row2))),
+        "<h3>Too broad or too narrow?</h3>",
+        findings.length === 0 ? "<p>Neither.</p>" : list(findings),
+        `<h3>Documents in no collection (${loose.length})</h3>`,
+        loose.length === 0 ? "<p>None.</p>" : table(["Document", "Suggested home"], loose.map((item) => [link(item.row.url, item.row.title), home2(item)]))
+    ].join("\n");
+}
+function audienceSection(view) {
+    const counted = view.figures.documents.filter((row2) => !row2.tidyReport || row2.audience !== "private");
+    const spread = AUDIENCE_WORDS.map(([audience, words]) => [counted.filter((row2) => row2.audience === audience).length, words]).filter(([n]) => n > 0).map(([n, words]) => `${n} ${words}`).join(", ");
+    const open2 = view.figures.audience.open;
+    return [
+        "<h2>Who can open what</h2>",
+        `<p>${spread || "Nothing published"}.</p>`,
+        open2.length === 0 ? "<p>No document is open to anyone with the link.</p>" : list(open2.map((row2) => `${link(row2.url, row2.title)} is open to anyone with the link${row2.offline === null ? "" : `, but the link does not answer now (${row2.offline.replace("-", " ")})`}.`))
+    ].join("\n");
+}
+function libraryFigures(view) {
+    const { totals } = view.figures;
+    const { documents } = view;
+    const formats = [
+        ["markdown", "Markdown"],
+        ["html", "HTML"],
+        ["pdf", "PDF"]
+    ].map(([type, word]) => [documents.filter((row2) => row2.type === type).length, word]).filter(([n]) => n > 0).map(([n, word]) => `${n} ${word}`).join(", ");
+    const revised = documents.filter((row2) => row2.versionCount > 1).sort((a, b) => b.versionCount - a.versionCount || a.slug.localeCompare(b.slug)).slice(0, MOST_REVISED).map((row2) => `${escape(row2.slug)} (${row2.versionCount})`).join(", ");
+    const of = (n) => `${count(n)} of ${count(documents.length)}`;
+    const rows2 = [
+        ["Live documents", `${count(totals.liveDocuments)} of ${count(totals.liveDocumentLimit)}`],
+        ["In the trash", count(totals.trashedDocuments)],
+        ["Format", formats || "&ndash;"],
+        ["Versions kept", count(totals.versions)],
+        ["Documents never updated", of(documents.filter((row2) => row2.versionCount <= 1).length)],
+        ["Most revised", revised || "&ndash;"],
+        ["Documents anyone has opened", of(documents.filter((row2) => row2.viewCount > 0).length)]
+    ];
+    if (totals.storageBytes !== null) {
+        const limit = totals.storageLimitBytes === null ? "" : ` of ${humanizeBytes(totals.storageLimitBytes)}`;
+        rows2.push(["Storage", `${humanizeBytes(totals.storageBytes)}${limit}`]);
+    }
+    const near = totals.liveDocuments >= totals.liveDocumentLimit * NEAR_LIMIT_SHARE;
+    return [
+        "<h2>Library figures</h2>",
+        ...near ? [
+            "<p class=\"note\"><strong>You are close to your live-document limit.</strong> An archived document still counts against it; an unpublished one does not.</p>"
+        ] : [],
+        figureTable(rows2)
+    ].join("\n");
+}
+function earlierRun(run) {
+    const { verdicts } = run;
+    const summary = [
+        date5(run.generatedAt),
+        plural2(run.documents, "document"),
+        `${verdicts.archive} to archive`,
+        `${verdicts["your-call"]} your call`
+    ].join(" &middot; ");
+    const judged = VERDICTS.filter((verdict) => verdicts[verdict] > 0).map((verdict) => `${verdicts[verdict]} ${SUMMARY_WORDS[verdict]}`).join(", ");
+    return [
+        `<details><summary>${summary}</summary><div class="in">`,
+        `<p><strong>${run.documents}</strong> ${run.documents === 1 ? "document" : "documents"}, <strong>${run.collections}</strong> ${run.collections === 1 ? "collection" : "collections"}, <strong>${run.labels}</strong> ${run.labels === 1 ? "label" : "labels"} in use. Verdicts: ${judged || "none"}. Gaps: ${run.unlabelled} without a label, ${run.uncollected} in no collection.</p>`,
+        run.changes.length === 0 ? "<p class=\"quiet\">No changes from this run were seen by the next one.</p>" : `<p class="quiet">Changed after this run:</p>
+${list(run.changes.map(escape))}`,
+        "</div></details>"
+    ].join("\n");
+}
+function earlierRuns(view) {
+    const { earlier } = view.report;
+    return [
+        "<h2>Earlier runs</h2>",
+        earlier.length === 0 ? "<p class=\"quiet\">None yet. From the next run on, each earlier run collapses to one line here, newest first, up to twelve.</p>" : earlier.map(earlierRun).join("\n")
+    ].join("\n");
+}
+function renderReport(figures, judged, report) {
+    const documents = figures.documents.filter((row2) => !row2.tidyReport);
+    const view = {
+        figures,
+        report,
+        judged,
+        documents,
+        workspaces: [...new Set(documents.map((row2) => row2.workspace))]
+    };
+    const body = [
+        header(view),
+        decisions(view),
+        verdictGroups(view),
+        labelSection(view),
+        collectionSection(view),
+        audienceSection(view),
+        libraryFigures(view),
+        earlierRuns(view)
+    ].join("\n\n");
+    return `<!doctype html>
+<html lang="en">
+<title>Handout Tidy</title>
+<style>
+${STYLE2}
+</style>
+<div class="tidy" ${REPORT_ATTRIBUTE}="${encodeReport(report)}"><div class="wrap">
+
+${body}
+
+</div></div>
+</html>
+`;
+}
+var TIDY_REPORT_SLUG = "handout-tidy";
+var ARCHIVE_COLLECTION_SLUG = "archive";
+var LARGE_COLLECTION_SHARE = 0.4;
+var LARGE_COLLECTION_DOCUMENTS = 10;
+var MAX_EXCERPT_LENGTH = 10000;
+var PAGE_SIZE = 200;
+var EXCERPTS_AT_ONCE = 4;
+var TIDY_SCHEMA_VERSION = 1;
+var USAGE_TEXT = buildUsage({
+    synopsis: [
+        "handout tidy [--excerpt <n> [--include <workspace>/<slug> ...]] [--last]",
+        "handout tidy report --verdicts <file> --out <file>"
+    ],
+    description: "Read-only figures about everything you have published, across all your workspaces: documents, labels, collections, gaps, audience and the last tidy. --json returns the full figures. report renders those figures and your verdicts as an HTML page, carrying earlier runs forward; it publishes nothing.",
+    flags: [
+        [
+            "--excerpt <n>",
+            `With --json: add the first n characters of text (1-${MAX_EXCERPT_LENGTH}) to each Markdown or HTML document that is not archived and has changed since the last tidy`
+        ],
+        [
+            "--include <workspace>/<slug>",
+            "With --excerpt: also read this document although it is unchanged since the last tidy (repeatable)"
+        ],
+        ["--last", "Print only the date of the last tidy, or never"],
+        ["--verdicts <file>", "report: the JSON file with one verdict per document"],
+        ["--out <file>", "report: where to write the HTML page"]
+    ],
+    examples: [
+        "handout tidy",
+        "handout tidy --json --excerpt 1000",
+        "handout tidy --last",
+        "handout tidy report --verdicts verdicts.json --out tidy.html"
+    ]
+});
+var WORKSPACE_REFUSED = "tidy covers all your workspaces: drop --workspace.";
+async function ownedWorkspaces(client) {
+    const response = await client.listWorkspaces();
+    return response.items.filter((workspace) => workspace.deletedAt === void 0);
+}
+function liveDocuments(client, handle) {
+    return fetchAllPages((cursor) => client.listDocuments(handle, {
+        filter: "live",
+        limit: PAGE_SIZE,
+        ...cursor === void 0 ? {} : { cursor }
+    }));
+}
+async function readWorkspace(client, handle) {
+    return {
+        handle,
+        documents: await liveDocuments(client, handle),
+        collections: await fetchAllPages((cursor) => client.listCollections(handle, { limit: PAGE_SIZE, cursor })),
+        labels: await client.getWorkspaceLabels(handle)
+    };
+}
+function findTidyPages(workspaces) {
+    return workspaces.flatMap(({ handle, documents }) => documents.filter((item) => item.slug === TIDY_REPORT_SLUG).map((item) => ({
+        workspace: handle,
+        slug: item.slug,
+        url: item.url,
+        publishedAt: item.lastPublishedAt,
+        type: item.contentType
+    }))).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+}
+function offlineReason(item, now) {
+    if (item.takenDown === true)
+        return "taken-down";
+    if (item.revokedAt !== void 0)
+        return "revoked";
+    if (item.expiresAt !== void 0 && Date.parse(item.expiresAt) <= now.getTime())
+        return "expired";
+    if (item.unpublishedAt !== void 0)
+        return "unpublished";
+    return null;
+}
+function documentRows(workspaces, lastTidy, previous, now) {
+    const since = lastTidy?.generatedAt ?? null;
+    const holding = new Map();
+    for (const { handle, collections } of workspaces) {
+        for (const collection of collections) {
+            for (const id of collection.itemIds) {
+                const pointers = holding.get(id) ?? [];
+                pointers.push({ workspace: handle, slug: collection.slug, name: collection.name });
+                holding.set(id, pointers);
+            }
+        }
+    }
+    return workspaces.flatMap(({ handle, documents }) => documents.map((item) => {
+        const collections = (holding.get(item.id) ?? []).sort((a, b) => a.name.localeCompare(b.name) || a.workspace.localeCompare(b.workspace));
+        const tidyReport = item.slug === TIDY_REPORT_SLUG;
+        const judged = findByDocument(previous?.documents ?? [], {
+            id: item.id,
+            workspace: handle,
+            slug: item.slug
+        });
+        return {
+            id: item.id,
+            workspace: handle,
+            slug: item.slug,
+            title: item.title,
+            url: item.url,
+            type: item.contentType,
+            audience: item.exposure,
+            offline: offlineReason(item, now),
+            labels: item.labels ?? [],
+            collections,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
+            lastPublishedAt: item.lastPublishedAt,
+            versionCount: item.versionCount,
+            viewCount: item.viewCount ?? 0,
+            archived: collections.some((entry) => entry.slug === ARCHIVE_COLLECTION_SLUG),
+            tidyReport,
+            unchangedSinceLastTidy: !tidyReport && since !== null && Date.parse(item.lastPublishedAt) <= Date.parse(since),
+            lastVerdict: judged === void 0 ? null : { verdict: judged.verdict, reason: judged.reason },
+            excerpt: null,
+            excerptError: null
+        };
+    }));
+}
+var spelling = (label) => label.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/s$/, "");
+function labelRows(workspaces) {
+    const rows2 = workspaces.flatMap(({ handle, labels }) => [
+        ...labels.suggested.map((usage) => ({ usage, suggested: true })),
+        ...labels.other.map((usage) => ({ usage, suggested: false }))
+    ].map(({ usage, suggested }) => ({
+        workspace: handle,
+        label: usage.label,
+        documents: usage.count,
+        suggested,
+        duplicatesCollection: usage.matchesCollection ?? null
+    })));
+    const variants = new Map();
+    for (const row2 of rows2) {
+        const key = spelling(row2.label);
+        if (key === "")
+            continue;
+        const seen = variants.get(key) ?? new Map();
+        seen.set(row2.label.toLowerCase(), row2.label);
+        variants.set(key, seen);
+    }
+    return rows2.map((row2) => ({
+        ...row2,
+        similarTo: [...variants.get(spelling(row2.label)) ?? []].filter(([lower]) => lower !== row2.label.toLowerCase()).map(([, label]) => label).sort((a, b) => a.localeCompare(b))
+    }));
+}
+function collectionFlags(documents, share) {
+    if (documents === 0)
+        return ["empty"];
+    if (documents === 1)
+        return ["one-document"];
+    if (documents === 2)
+        return ["two-documents"];
+    return documents >= LARGE_COLLECTION_DOCUMENTS && share >= LARGE_COLLECTION_SHARE ? ["large"] : [];
+}
+function collectionRows(workspaces, documents) {
+    const library = documents.filter((row2) => !row2.tidyReport);
+    return workspaces.flatMap(({ handle, collections }) => collections.map((collection) => {
+        const held = library.filter((row2) => row2.collections.some((entry) => entry.workspace === handle && entry.slug === collection.slug)).length;
+        const share = library.length === 0 ? 0 : Math.round(held / library.length * 1000) / 1000;
+        const archive = collection.slug === ARCHIVE_COLLECTION_SLUG;
+        return {
+            workspace: handle,
+            slug: collection.slug,
+            name: collection.name,
+            url: collection.url,
+            audience: collection.exposure,
+            archive,
+            documents: held,
+            share,
+            flags: archive ? [] : collectionFlags(held, share)
+        };
+    }));
+}
+var pointer = (row2) => ({
+    workspace: row2.workspace,
+    slug: row2.slug
+});
+async function readLastReport(ctx, client, pages, strict) {
+    for (const { type, ...pointed2 } of pages) {
+        if (type !== "html")
+            continue;
+        try {
+            const previous = parseReport(await currentSource(client, pointed2));
+            if (previous !== null) {
+                return { lastTidy: { ...pointed2, generatedAt: previous.run.generatedAt }, previous };
+            }
+        }
+        catch (error62) {
+            if (strict || !onlyThisDocument(error62))
+                throw error62;
+            ctx.warn(`Could not read the last tidy report ${documentKey(pointed2)}: ${error62.message}`);
+        }
+    }
+    const [newest] = pages;
+    if (newest === void 0)
+        return { lastTidy: null, previous: null };
+    const { type: _type, ...pointed } = newest;
+    return { lastTidy: { ...pointed, generatedAt: null }, previous: null };
+}
+async function collectFigures(ctx, client, strict = false) {
+    const workspaces = [];
+    for (const workspace of await ownedWorkspaces(client)) {
+        workspaces.push(await readWorkspace(client, workspace.handle));
+    }
+    const usage = await client.getUsage();
+    const now = ctx.now();
+    const { lastTidy, previous } = await readLastReport(ctx, client, findTidyPages(workspaces), strict);
+    const documents = documentRows(workspaces, lastTidy, previous, now);
+    const labels = labelRows(workspaces);
+    const collections = collectionRows(workspaces, documents);
+    const reviewed = documents.filter((row2) => !row2.tidyReport);
+    const counts = { private: 0, people: 0, password: 0, open: 0 };
+    for (const row2 of documents)
+        counts[row2.audience] += 1;
+    const figures = {
+        schemaVersion: TIDY_SCHEMA_VERSION,
+        generatedAt: now.toISOString(),
+        lastTidy,
+        totals: {
+            workspaces: workspaces.length,
+            documents: documents.length,
+            collections: collections.length,
+            labels: new Set(labels.filter((row2) => row2.documents > 0).map((row2) => row2.label.toLowerCase())).size,
+            trashedDocuments: usage.totals.trashedDocuments,
+            liveDocuments: usage.pool.liveDocuments,
+            liveDocumentLimit: usage.pool.limit,
+            versions: usage.totals.versions,
+            storageBytes: usage.pool.storageBytes ?? null,
+            storageLimitBytes: usage.pool.storageLimit ?? null
+        },
+        documents,
+        labels,
+        collections,
+        gaps: {
+            unlabelled: reviewed.filter((row2) => row2.labels.length === 0).map(pointer),
+            uncollected: reviewed.filter((row2) => row2.collections.length === 0).map(pointer)
+        },
+        audience: {
+            counts,
+            open: documents.filter((row2) => row2.audience === "open").map((row2) => ({ ...pointer(row2), title: row2.title, url: row2.url, offline: row2.offline }))
+        }
+    };
+    return { figures, previous };
+}
+var documentKey = (row2) => `${row2.workspace}/${row2.slug}`;
+var wantsExcerpt = (row2, included) => !row2.archived && !row2.tidyReport && !isBinaryContentType(row2.type) && (!row2.unchangedSinceLastTidy || included.has(documentKey(row2)));
+var DownloadError = class extends CliError {
+};
+async function download(client, link2) {
+    try {
+        return await client.fetchSigned(link2.url, "document", link2.headers);
+    }
+    catch (error62) {
+        if (!(error62 instanceof CliError))
+            throw error62;
+        throw new DownloadError(error62.message, { code: error62.code, cause: error62 });
+    }
+}
+async function currentSource(client, at) {
+    const history = await client.listVersions(at.workspace, at.slug);
+    const link2 = await client.getVersionSource(at.workspace, at.slug, history.currentVersion);
+    return new TextDecoder().decode(await download(client, link2));
+}
+async function fetchExcerpt(client, row2, length) {
+    return textExcerpt(await currentSource(client, row2), row2.type === "markdown" ? "markdown" : "html", length);
+}
+var onlyThisDocument = (error62) => error62 instanceof ApiError ? error62.status === 403 || error62.status === 404 || error62.status === 410 : error62 instanceof DownloadError;
+async function excerptRow(ctx, client, row2, length) {
+    try {
+        return { ...row2, excerpt: await fetchExcerpt(client, row2, length) };
+    }
+    catch (error62) {
+        if (!onlyThisDocument(error62))
+            throw error62;
+        ctx.warn(`No excerpt for ${documentKey(row2)}: ${error62.message}`);
+        return { ...row2, excerptError: error62.message };
+    }
+}
+async function addExcerpts(ctx, client, figures, length, included) {
+    const known = new Set(figures.documents.map(documentKey));
+    const unknown2 = [...included].find((key) => !known.has(key));
+    if (unknown2 !== void 0) {
+        throw usageError(`--include ${unknown2}: you have no published document there.`);
+    }
+    const documents = [...figures.documents];
+    const queue = documents.flatMap((row2, index) => wantsExcerpt(row2, included) ? [index] : []);
+    let failed = false;
+    const worker = async () => {
+        for (let index = queue.shift(); index !== void 0 && !failed; index = queue.shift()) {
+            try {
+                documents[index] = await excerptRow(ctx, client, documents[index], length);
+            }
+            catch (error62) {
+                failed = true;
+                throw error62;
+            }
+        }
+    };
+    await Promise.all(Array.from({ length: EXCERPTS_AT_ONCE }, worker));
+    return { ...figures, documents };
+}
+var tidyDate = (lastTidy) => lastTidy?.generatedAt?.slice(0, 10) ?? "never";
+function lastTidyLine(lastTidy) {
+    if (lastTidy === null)
+        return "never";
+    return fields(tidyDate(lastTidy), lastTidy.generatedAt === null && "the document there is not a tidy report", lastTidy.url);
+}
+function formatTidy(figures) {
+    const t = figures.totals;
+    const flagged = (flag) => figures.collections.filter((row2) => row2.flags.includes(flag)).length;
+    const large = figures.collections.filter((row2) => row2.flags.includes("large"));
+    const unused = figures.labels.filter((row2) => row2.suggested && row2.documents === 0).length;
+    const lines = [
+        `${plural2(t.documents, "document")} in ${plural2(t.workspaces, "workspace")}, ${plural2(t.collections, "collection")}, ${plural2(t.labels, "label")} in use`,
+        `${t.liveDocuments} of ${t.liveDocumentLimit} live documents, ${t.trashedDocuments} trashed`,
+        `Gaps: ${figures.gaps.unlabelled.length} without a label, ${figures.gaps.uncollected.length} in no collection`,
+        `Collections: ${fields(`${flagged("empty")} empty`, `${flagged("one-document")} with one document`, `${flagged("two-documents")} with two`, large.length > 0 && `large: ${large.map((row2) => row2.name).join(", ")}`)}`,
+        `Labels: ${fields(`${unused} suggested and unused`, `${figures.labels.filter((row2) => row2.duplicatesCollection !== null).length} duplicating a collection`, `${figures.labels.filter((row2) => row2.similarTo.length > 0).length} spelled nearly like another`)}`,
+        `Audience: ${Object.keys(figures.audience.counts).map((exposure) => `${figures.audience.counts[exposure]} ${EXPOSURE_LABELS[exposure]}`).join(", ")}`,
+        ...figures.audience.open.map((row2) => `  ${fields(row2.url, row2.title, row2.offline ?? false)}`),
+        `Last tidy: ${lastTidyLine(figures.lastTidy)}`
+    ];
+    return lines.join("\n");
+}
+function parseIncluded(raw) {
+    if (!/^[^/\s]+\/[^/\s]+$/.test(raw)) {
+        throw usageError(`--include "${raw}" must be <workspace>/<slug>.`);
+    }
+    return raw;
+}
+function parseExcerptLength(raw) {
+    const length = /^\d+$/.test(raw) ? Number(raw) : 0;
+    if (length < 1 || length > MAX_EXCERPT_LENGTH) {
+        throw usageError(`--excerpt must be a whole number from 1 to ${MAX_EXCERPT_LENGTH}.`);
+    }
+    return length;
+}
+async function readVerdicts(path) {
+    let text;
+    try {
+        text = await readFile5(path, "utf8");
+    }
+    catch (error62) {
+        throw fileError(`Cannot read file: ${path}`, error62);
+    }
+    return parseVerdictFile(text);
+}
+async function runReport(ctx) {
+    const context = "on handout tidy report";
+    const scanned = scanArgs(ctx.args.slice(1), {
+        context,
+        usage: USAGE_TEXT,
+        values: ["--verdicts", "--out"]
+    });
+    expectPositionals(scanned, context, 0);
+    if (ctx.global.workspace !== void 0)
+        throw usageError(WORKSPACE_REFUSED);
+    const verdicts = lastValue(scanned, "--verdicts");
+    const out = lastValue(scanned, "--out");
+    if (verdicts === void 0 || out === void 0) {
+        throw usageError("handout tidy report needs --verdicts <file> and --out <file>.");
+    }
+    const file2 = await readVerdicts(verdicts);
+    if (Date.parse(file2.generatedAt) > ctx.now().getTime()) {
+        throw usageError("--verdicts \"generatedAt\" is in the future.");
+    }
+    const { figures, previous } = await collectFigures(ctx, await ctx.client(), true);
+    if (previous !== null && Date.parse(file2.generatedAt) < Date.parse(previous.run.generatedAt)) {
+        throw usageError("--verdicts \"generatedAt\" is older than the published report: run handout tidy --json again.");
+    }
+    const judged = matchVerdicts(figures, file2, (message) => ctx.warn(message));
+    const report = buildReport(figures, judged, file2.generatedAt, previous);
+    try {
+        await writeFile3(out, renderReport(figures, judged, report), "utf8");
+    }
+    catch (error62) {
+        throw fileError(`Cannot write file: ${out}`, error62);
+    }
+    return result("tidy-report", {
+        out,
+        slug: TIDY_REPORT_SLUG,
+        documents: judged.length,
+        earlierRuns: report.earlier.length
+    });
+}
+async function runTidy(ctx) {
+    if (ctx.args[0] === "report")
+        return runReport(ctx);
+    const context = "on handout tidy";
+    const scanned = scanArgs(ctx.args, {
+        context,
+        usage: USAGE_TEXT,
+        values: ["--excerpt", "--include"],
+        booleans: ["--last"]
+    });
+    expectPositionals(scanned, context, 0);
+    if (ctx.global.workspace !== void 0)
+        throw usageError(WORKSPACE_REFUSED);
+    const raw = lastValue(scanned, "--excerpt");
+    const length = raw === void 0 ? void 0 : parseExcerptLength(raw);
+    const last = scanned.seen.has("--last");
+    if (last && length !== void 0) {
+        throw usageError("--last and --excerpt cannot be used together.");
+    }
+    if (length !== void 0 && !ctx.json) {
+        throw usageError("--excerpt needs --json: excerpts are only in the JSON output.");
+    }
+    const included = new Set(allValues(scanned, "--include").map(parseIncluded));
+    if (included.size > 0 && length === void 0) {
+        throw usageError("--include needs --excerpt <n>.");
+    }
+    const client = await ctx.client();
+    if (last) {
+        const workspaces = [];
+        for (const { handle } of await ownedWorkspaces(client)) {
+            workspaces.push({ handle, documents: await liveDocuments(client, handle) });
+        }
+        const { lastTidy } = await readLastReport(ctx, client, findTidyPages(workspaces), true);
+        return result("tidy-last", {
+            schemaVersion: TIDY_SCHEMA_VERSION,
+            lastTidy
+        });
+    }
+    const { figures } = await collectFigures(ctx, client);
+    return result("tidy", length === void 0 ? figures : await addExcerpts(ctx, client, figures, length, included));
+}
+registerOutput("tidy", { json: (data) => data, text: formatTidy });
+registerOutput("tidy-last", {
+    json: (data) => data,
+    text: (data) => tidyDate(data.lastTidy)
+});
+registerOutput("tidy-report", {
+    json: (data) => data,
+    text: (data) => `Wrote ${data.out}: ${plural2(data.documents, "verdict")}, ${plural2(data.earlierRuns, "earlier run")}. Publish it to the ${data.slug} link.`
+});
+var commands11 = {
+    tidy: { usage: USAGE_TEXT, run: runTidy }
+};
 var usage_exports = {};
 __export(usage_exports, {
-    commands: () => commands11,
+    commands: () => commands12,
     formatUsage: () => formatUsage
 });
-var USAGE_TEXT = buildUsage({
+var USAGE_TEXT2 = buildUsage({
     synopsis: ["handout usage"],
     description: "Shows your account's documents against its limit across all your workspaces, then storage per workspace and per document, biggest documents first.",
     examples: ["handout usage", "handout usage --json"]
 });
-var WORKSPACE_REFUSED = "usage covers your whole account, not a workspace: drop --workspace.";
+var WORKSPACE_REFUSED2 = "usage covers your whole account, not a workspace: drop --workspace.";
 function formatUsage(usage) {
     const t = usage.totals;
     const lines = [
@@ -28871,14 +30099,14 @@ function formatUsage(usage) {
 }
 async function runUsage(ctx) {
     const context = "on handout usage";
-    expectPositionals(scanArgs(ctx.args, { context, usage: USAGE_TEXT }), context, 0);
+    expectPositionals(scanArgs(ctx.args, { context, usage: USAGE_TEXT2 }), context, 0);
     if (ctx.global.workspace !== void 0)
-        throw usageError(WORKSPACE_REFUSED);
+        throw usageError(WORKSPACE_REFUSED2);
     return result("usage", await (await ctx.client()).getUsage());
 }
 registerOutput("usage", { json: (data) => data, text: formatUsage });
-var commands11 = {
-    usage: { usage: USAGE_TEXT, run: runUsage }
+var commands12 = {
+    usage: { usage: USAGE_TEXT2, run: runUsage }
 };
 var skill_exports = {};
 __export(skill_exports, {
@@ -28886,15 +30114,17 @@ __export(skill_exports, {
     SETUP_SKILL_FOLDER: () => SETUP_SKILL_FOLDER,
     SKILL_AGENTS: () => SKILL_AGENTS,
     SKILL_FOLDER: () => SKILL_FOLDER,
+    TIDY_SKILL_FOLDER: () => TIDY_SKILL_FOLDER,
     agentSkillsDir: () => agentSkillsDir,
-    commands: () => commands12,
+    commands: () => commands13,
     expandHome: () => expandHome,
     home: () => home,
     packagedSetupSkillPath: () => packagedSetupSkillPath,
-    packagedSkillPath: () => packagedSkillPath
+    packagedSkillPath: () => packagedSkillPath,
+    packagedTidySkillPath: () => packagedTidySkillPath
 });
 import { randomBytes as randomBytes3 } from "node:crypto";
-import { access, mkdir as mkdir2, readFile as readFile5, rename as rename2, rm as rm4, writeFile as writeFile3 } from "node:fs/promises";
+import { access, mkdir as mkdir2, readFile as readFile6, rename as rename2, rm as rm4, writeFile as writeFile4 } from "node:fs/promises";
 import { homedir as homedir2 } from "node:os";
 import { dirname as dirname2, isAbsolute, join as join5, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28927,19 +30157,24 @@ function packagedSkillPath(env, moduleUrl = import.meta.url) {
     if (override !== void 0 && override !== "")
         return resolve(override);
     const here = dirname2(fileURLToPath(moduleUrl));
-    const bundled = "1.9.0".length > 0;
+    const bundled = "1.10.0".length > 0;
     return bundled ? join5(here, "SKILL.md") : join5(here, "..", "..", "SKILL.md");
 }
 var SETUP_SKILL_FOLDER = "handout-setup";
 function packagedSetupSkillPath(env, moduleUrl = import.meta.url) {
     return join5(dirname2(packagedSkillPath(env, moduleUrl)), "setup", "SKILL.md");
 }
+var TIDY_SKILL_FOLDER = "handout-tidy";
+function packagedTidySkillPath(env, moduleUrl = import.meta.url) {
+    return join5(dirname2(packagedSkillPath(env, moduleUrl)), "tidy", "SKILL.md");
+}
 var INSTALL_USAGE = buildUsage({
     synopsis: ["handout skill install --agent claude|codex", "handout skill install --dir <path>"],
     description: [
-        "Copies the two skills that ship with this CLI into an agent's skills directory, so the agent",
-        `can discover Handout: <dir>/${SKILL_FOLDER}/SKILL.md (publishing) and`,
-        `<dir>/${SETUP_SKILL_FOLDER}/SKILL.md (the one-time guided setup, which you start yourself).`,
+        "Copies the three skills that ship with this CLI into an agent's skills directory, so the agent",
+        `can discover Handout: <dir>/${SKILL_FOLDER}/SKILL.md (publishing),`,
+        `<dir>/${SETUP_SKILL_FOLDER}/SKILL.md (the one-time guided setup, which you start yourself) and`,
+        `<dir>/${TIDY_SKILL_FOLDER}/SKILL.md (Handout Tidy, a check of everything you have published).`,
         "Re-run it after updating the CLI.",
         "  --agent claude  ~/.claude/skills (or $CLAUDE_CONFIG_DIR/skills)",
         "  --agent codex   ~/.agents/skills",
@@ -28971,11 +30206,12 @@ registerOutput("skill-install", {
     json: (data) => data,
     text: (data) => [
         installLine("Handout skill", data, data),
-        installLine("Handout setup skill", data.setup, data)
+        installLine("Handout setup skill", data.setup, data),
+        installLine("Handout Tidy skill", data.tidy, data)
     ].join("\n"),
     notes: (data) => {
         const notes = [];
-        if (data.status !== "unchanged" || data.setup.status !== "unchanged") {
+        if ([data, data.setup, data.tidy].some((skill) => skill.status !== "unchanged")) {
             notes.push(data.agent === null ? "Point your agent at those files, or start a new session if it discovers skills itself." : `Start a new ${SKILL_AGENTS[data.agent].label} session to load them.`);
         }
         if (data.legacyFiles.length > 0) {
@@ -29003,7 +30239,7 @@ function expandHome(path, env) {
 }
 async function readPackaged(source, what) {
     try {
-        return await readFile5(source);
+        return await readFile6(source);
     }
     catch (err) {
         throw fileError(`This CLI's ${what} is missing (${source}): ${errorMessage(err)}. Reinstall the CLI.`, err);
@@ -29013,7 +30249,7 @@ async function installOne(contents, folder) {
     const target = join5(folder, "SKILL.md");
     let current;
     try {
-        current = await readFile5(target);
+        current = await readFile6(target);
     }
     catch {
         current = void 0;
@@ -29023,7 +30259,7 @@ async function installOne(contents, folder) {
     const staged = `${target}.${randomBytes3(6).toString("hex")}.tmp`;
     try {
         await mkdir2(folder, { recursive: true });
-        await writeFile3(staged, contents);
+        await writeFile4(staged, contents);
         await rename2(staged, target);
     }
     catch (err) {
@@ -29065,9 +30301,11 @@ ${INSTALL_USAGE}`);
     }
     const main2 = await readPackaged(packagedSkillPath(ctx.env), "SKILL.md");
     const setupSkill = await readPackaged(packagedSetupSkillPath(ctx.env), "setup skill");
+    const tidySkill = await readPackaged(packagedTidySkillPath(ctx.env), "tidy skill");
     const folder = join5(skillsDir, SKILL_FOLDER);
     const installed = await installOne(main2, folder);
     const setup = await installOne(setupSkill, join5(skillsDir, SETUP_SKILL_FOLDER));
+    const tidy = await installOne(tidySkill, join5(skillsDir, TIDY_SKILL_FOLDER));
     const legacyFiles = [];
     for (const name of LEGACY_INSTALL_FILES) {
         if (await exists(join5(folder, name)))
@@ -29079,11 +30317,12 @@ ${INSTALL_USAGE}`);
         status: installed.status,
         version: bundledVersion(),
         legacyFiles,
-        setup
+        setup,
+        tidy
     };
     return result("skill-install", data);
 }
-var commands12 = {
+var commands13 = {
     "skill install": { usage: INSTALL_USAGE, run: runSkillInstall }
 };
 var setup_exports = {};
@@ -29094,12 +30333,14 @@ __export(setup_exports, {
     INSTRUCTION_AGENTS: () => INSTRUCTION_AGENTS,
     INSTRUCTION_LINES: () => INSTRUCTION_LINES,
     MY_RULES_HEADING: () => MY_RULES_HEADING,
-    commands: () => commands13,
+    REMINDER_LINE: () => REMINDER_LINE,
+    carriesReminder: () => carriesReminder,
+    commands: () => commands14,
     instructionBlock: () => instructionBlock,
     instructionsPath: () => instructionsPath,
     mergeInstructions: () => mergeInstructions
 });
-import { readFile as readFile6, stat as stat3 } from "node:fs/promises";
+import { readFile as readFile7, stat as stat3 } from "node:fs/promises";
 import { basename as basename5, dirname as dirname3, isAbsolute as isAbsolute2, join as join6, resolve as resolve2 } from "node:path";
 var INSTRUCTIONS_VERSION = 2;
 var BEGIN_MARKER = `<!-- handout:begin v${INSTRUCTIONS_VERSION} -->`;
@@ -29116,30 +30357,47 @@ var INSTRUCTION_LINES = [
     "- Labels say what kind of document it is (`plan`, `spec`, `report`); collections say what it belongs to (a project, client or period). Reuse existing labels and ask before inventing one.",
     "- When two or more documents belong to the same project, suggest putting them in a collection."
 ];
-function instructionBlock(eol = "\n") {
-    return [BEGIN_MARKER, ...INSTRUCTION_LINES, END_MARKER].join(eol);
+var REMINDER_LINE = "- After you publish a document, run `handout tidy --last`. If my last Handout tidy was more than a month ago, or I have never had one, offer to run one. Never start one without my yes.";
+function instructionBlock(eol = "\n", reminder = false) {
+    return [
+        BEGIN_MARKER,
+        ...INSTRUCTION_LINES,
+        ...reminder ? [REMINDER_LINE] : [],
+        END_MARKER
+    ].join(eol);
 }
 var BOM = "\uFEFF";
 var BEGIN_LINE = /^<!-- handout:begin v(\d+) -->[ \t]*\r?$/gm;
 var END_LINE = /^<!-- handout:end -->[ \t]*\r?$/gm;
-function mergeInstructions(existing, keep = []) {
+function carriesReminder(existing) {
+    if (existing === null)
+        return false;
+    if (existing.startsWith(BOM))
+        return carriesReminder(existing.slice(BOM.length));
+    const begins = [...existing.matchAll(BEGIN_LINE)];
+    const ends = [...existing.matchAll(END_LINE)];
+    const open2 = begins[0];
+    const close = ends[0];
+    return begins.length === 1 && ends.length === 1 && open2 !== void 0 && close !== void 0 && close.index > open2.index && existing.slice(open2.index, close.index).split(/\r?\n/).includes(REMINDER_LINE);
+}
+function mergeInstructions(existing, keep = [], reminder = null) {
     if (existing === null) {
         return {
             status: "new-file",
-            proposed: `${instructionBlock()}
+            proposed: `${instructionBlock("\n", reminder === true)}
 `,
             foundVersion: null,
             existingSection: null
         };
     }
     if (existing.startsWith(BOM)) {
-        const merged = mergeInstructions(existing.slice(BOM.length), keep);
+        const merged = mergeInstructions(existing.slice(BOM.length), keep, reminder);
         return merged.proposed === null || merged.status === "new-file" ? merged : { ...merged, proposed: `${BOM}${merged.proposed}` };
     }
     const eol = existing.includes("\r\n") ? "\r\n" : "\n";
-    const block = instructionBlock(eol);
     const begins = [...existing.matchAll(BEGIN_LINE)];
     const ends = [...existing.matchAll(END_LINE)];
+    const block = instructionBlock(eol, reminder ?? carriesReminder(existing));
     if (begins.length === 0 && ends.length === 0) {
         const sections = findHandoutSections(existing, null);
         const first = sections[0];
@@ -29314,7 +30572,8 @@ var PRINT_USAGE = buildUsage({
     synopsis: [
         "handout setup print-instructions --agent claude|codex|other [--scope global|project]",
         "handout setup print-instructions --agent <name> --file <path>",
-        "handout setup print-instructions --agent <name> [--file <path>] --keep <n,n,...|none>"
+        "handout setup print-instructions --agent <name> [--file <path>] --keep <n,n,...|none>",
+        "handout setup print-instructions --agent <name> [--scope <scope>] --reminder|--no-reminder"
     ],
     description: [
         "Prints the Handout block for an agent's instructions file, between version markers, and on",
@@ -29324,6 +30583,8 @@ var PRINT_USAGE = buildUsage({
         "A hand-written Handout section outside the markers is listed with numbered entries (existingSection.items);",
         "the proposal replaces it, or with --keep also keeps the numbered entries you name, verbatim and in their",
         "original order, under \"### My Handout rules\" after the end marker. It never decides which to keep.",
+        "The monthly Tidy reminder line is optional: --reminder adds it, --no-reminder leaves it out, and without",
+        "either a re-run keeps whatever the file's block already has (the line is never added on its own).",
         "  --scope global   (default) the agent's own instructions, for every project",
         "  --scope project  the instructions file in the current directory"
     ].join("\n"),
@@ -29334,7 +30595,9 @@ var PRINT_USAGE = buildUsage({
         [
             "--keep <n,n,...|none>",
             "Hand-written section only: the entry numbers to keep (none = replace)"
-        ]
+        ],
+        ["--reminder", "Include the monthly Tidy reminder line in the block"],
+        ["--no-reminder", "Leave the monthly Tidy reminder line out of the block"]
     ],
     examples: [
         "handout setup print-instructions --agent claude",
@@ -29393,7 +30656,7 @@ registerOutput("setup-instructions", {
 });
 async function readIfExists(path) {
     try {
-        return await readFile6(path, "utf8");
+        return await readFile7(path, "utf8");
     }
     catch (err) {
         if (isErrno(err, "ENOENT"))
@@ -29409,14 +30672,14 @@ async function isFile(path) {
         return false;
     }
 }
-function parseKeep(value, count) {
+function parseKeep(value, count2) {
     const text = value.trim().toLowerCase();
     if (text === "none")
         return [];
     const numbers = text.split(",").map((part) => part.trim());
-    const valid = numbers.every((part) => /^[1-9]\d*$/.test(part) && Number(part) <= count);
+    const valid = numbers.every((part) => /^[1-9]\d*$/.test(part) && Number(part) <= count2);
     if (!valid) {
-        throw usageError(`--keep must be "none" or entry numbers between 1 and ${count} separated by commas, like 1,3 (got "${value}").`);
+        throw usageError(`--keep must be "none" or entry numbers between 1 and ${count2} separated by commas, like 1,3 (got "${value}").`);
     }
     return [...new Set(numbers.map(Number))].sort((a, b) => a - b);
 }
@@ -29425,8 +30688,13 @@ async function runPrintInstructions(ctx) {
     const scanned = scanArgs(ctx.args, {
         context,
         usage: PRINT_USAGE,
-        values: ["--agent", "--scope", "--file", "--keep"]
+        values: ["--agent", "--scope", "--file", "--keep"],
+        booleans: ["--reminder", "--no-reminder"]
     });
+    if (scanned.seen.has("--reminder") && scanned.seen.has("--no-reminder")) {
+        throw usageError("Give --reminder or --no-reminder, not both.");
+    }
+    const choice = scanned.seen.has("--reminder") ? true : scanned.seen.has("--no-reminder") ? false : null;
     expectPositionals(scanned, context, 0);
     const agentValue = lastValue(scanned, "--agent");
     if (agentValue === void 0) {
@@ -29461,14 +30729,16 @@ ${PRINT_USAGE}`);
         scope = scopeName;
         path = instructionsPath(agent, scope, ctx.env, process.cwd());
     }
-    const block = instructionBlock();
+    const existing = path === null ? null : await readIfExists(path);
+    const reminder = choice ?? carriesReminder(existing);
     let data = {
         version: INSTRUCTIONS_VERSION,
         agent,
         scope,
         path,
         status: null,
-        block,
+        block: instructionBlock("\n", reminder),
+        reminder,
         proposed: null,
         existingSection: null,
         kept: null,
@@ -29481,7 +30751,6 @@ ${PRINT_USAGE}`);
             throw usageError("--keep needs the file: pass --file <path>.");
         return result("setup-instructions", data);
     }
-    const existing = await readIfExists(path);
     let kept = null;
     if (keepValue !== void 0) {
         const probe = mergeInstructions(existing);
@@ -29490,7 +30759,7 @@ ${PRINT_USAGE}`);
         }
         kept = parseKeep(keepValue, probe.existingSection.items.length);
     }
-    const merge2 = mergeInstructions(existing, kept ?? []);
+    const merge2 = mergeInstructions(existing, kept ?? [], reminder);
     if (kept !== null && merge2.proposed !== null && mergeInstructions(merge2.proposed).status !== "current") {
         throw usageError("--keep would leave a second Handout heading after the end marker (a kept sub-heading that starts with \"Handout\"). Drop that entry, or reword it by hand first.");
     }
@@ -29508,12 +30777,12 @@ ${PRINT_USAGE}`);
     };
     return result("setup-instructions", data);
 }
-var commands13 = {
+var commands14 = {
     "setup print-instructions": { usage: PRINT_USAGE, run: runPrintInstructions }
 };
 var comments_exports = {};
 __export(comments_exports, {
-    commands: () => commands14,
+    commands: () => commands15,
     formatComments: () => formatComments
 });
 var LIST_USAGE4 = buildUsage({
@@ -29607,7 +30876,7 @@ registerOutput("comments-delete", {
     json: (d) => d.response,
     text: (d) => `Deleted comment ${d.id} on ${d.slug}.`
 });
-var commands14 = {
+var commands15 = {
     "comments list": { usage: LIST_USAGE4, run: runList4 },
     "comments resolve": { usage: RESOLVE_USAGE, run: (ctx) => runThread(ctx, true) },
     "comments unresolve": { usage: UNRESOLVE_USAGE, run: (ctx) => runThread(ctx, false) },
@@ -29615,7 +30884,7 @@ var commands14 = {
 };
 var browse_exports = {};
 __export(browse_exports, {
-    commands: () => commands15,
+    commands: () => commands16,
     formatBrowse: () => formatBrowse
 });
 var USAGE2 = buildUsage({
@@ -29692,13 +30961,13 @@ async function runBrowse(ctx) {
     return result("browse", await (await ctx.client()).browse(filters));
 }
 registerOutput("browse", passthrough(formatBrowse));
-var commands15 = {
+var commands16 = {
     browse: { usage: USAGE2, run: runBrowse }
 };
 import { realpathSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath as fileURLToPath2, pathToFileURL } from "node:url";
-import { mkdir as mkdir3, readFile as readFile7, rename as rename3, writeFile as writeFile4 } from "node:fs/promises";
+import { mkdir as mkdir3, readFile as readFile8, rename as rename3, writeFile as writeFile5 } from "node:fs/promises";
 import { dirname as dirname4, join as join7 } from "node:path";
 function compareVersions(a, b) {
     const left = parseVersion(a);
@@ -29733,7 +31002,7 @@ function stampPath(host, env) {
 }
 async function readStamp(path) {
     try {
-        const parsed = JSON.parse(await readFile7(path, "utf8"));
+        const parsed = JSON.parse(await readFile8(path, "utf8"));
         if (typeof parsed !== "object" || parsed === null)
             return void 0;
         const record2 = parsed;
@@ -29755,7 +31024,7 @@ async function writeStamp(path, stamp) {
     try {
         await mkdir3(dirname4(path), { recursive: true, mode: 448 });
         const tmp = `${path}.${process.pid}.tmp`;
-        await writeFile4(tmp, `${JSON.stringify(stamp)}
+        await writeFile5(tmp, `${JSON.stringify(stamp)}
 `, { mode: 384 });
         await rename3(tmp, path);
     }
@@ -29913,6 +31182,7 @@ var COMMAND_TREE = {
     follow: { modules: ["library"], summary: "Follow a document or collection" },
     unfollow: { modules: ["library"], summary: "Stop following" },
     usage: { modules: ["usage"], summary: "Show storage and document usage" },
+    tidy: { modules: ["tidy"], summary: "Show figures about everything you have published" },
     skill: {
         modules: ["skill"],
         summary: "Install the Handout skills for an agent",
@@ -29965,6 +31235,7 @@ var MODULES = {
     library: library_exports,
     labels: labels_exports,
     usage: usage_exports,
+    tidy: tidy_exports,
     skill: skill_exports,
     setup: setup_exports,
     comments: comments_exports,
@@ -30094,10 +31365,10 @@ function createContext(command, args, global, host, deps) {
                 deps.io.stderr.write(`${paint("dim", line, colour)}
 `);
         },
-        warn: (header, ...lines) => {
+        warn: (header2, ...lines) => {
             if (global.quiet)
                 return;
-            deps.io.stderr.write(`${paint("yellow", header, colour)}
+            deps.io.stderr.write(`${paint("yellow", header2, colour)}
 `);
             for (const line of lines)
                 deps.io.stderr.write(`${terminalSafe(line)}
@@ -30218,12 +31489,12 @@ async function runCommand(argv, deps = defaultDeps()) {
 function printLintWarnings2(ctx, warnings, prefix) {
     if (ctx.json || warnings === void 0 || warnings.length === 0)
         return;
-    const header = lintHeader(warnings);
+    const header2 = lintHeader(warnings);
     const lines = warnings.map((w) => `  - ${w.message}`);
     if (prefix !== void 0)
-        ctx.warn(`${prefix}:`, header, ...lines);
+        ctx.warn(`${prefix}:`, header2, ...lines);
     else
-        ctx.warn(header, ...lines);
+        ctx.warn(header2, ...lines);
 }
 function errorToJson(err) {
     if (err instanceof CliError) {
@@ -30240,8 +31511,8 @@ function errorToJson(err) {
             out.requestId = anyErr.requestId;
         return out;
     }
-    const code = typeof err === "object" && err !== null && "code" in err && typeof err.code === "string" && /^E[A-Z]+$/.test(err.code) ? "file" : err instanceof TypeError && /fetch/i.test(err.message) ? "network" : "usage";
-    return { code, message: errorMessage(err) };
+    const code2 = typeof err === "object" && err !== null && "code" in err && typeof err.code === "string" && /^E[A-Z]+$/.test(err.code) ? "file" : err instanceof TypeError && /fetch/i.test(err.message) ? "network" : "usage";
+    return { code: code2, message: errorMessage(err) };
 }
 async function execute(argv, deps = defaultDeps()) {
     let json2 = false;

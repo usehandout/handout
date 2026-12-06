@@ -1,10 +1,3 @@
-// Release checks for the published package, run by .github/workflows/release.yml before
-// `npm stage publish` (and by Handout's own export tests). No dependencies: node:test only.
-//
-//   node --test "cli/test/*.test.mjs"
-//
-// RELEASE_TAG, when set (the pushed tag, e.g. skill-v1.3.0), must name this package's version.
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -46,14 +39,13 @@ describe("the package", () => {
       "handout.mjs",
       "SKILL.md",
       "setup/SKILL.md",
+      "tidy/SKILL.md",
       "NOTICE",
       "THIRD_PARTY_NOTICES",
     ]);
     assert.equal(pkg.license, "Apache-2.0");
     assert.equal(pkg.repository.url, "git+https://github.com/usehandout/handout.git");
     assert.equal(pkg.dependencies, undefined, "the bundle has no required runtime dependencies");
-    // The OS keychain binding is optional (an install never fails without it) and pinned exactly:
-    // a new version of a native binary is a reviewed change, never a range resolved at install.
     assert.deepEqual(pkg.optionalDependencies, { "@napi-rs/keyring": "2.1.2" });
     for (const version of Object.values(pkg.optionalDependencies)) {
       assert.match(version, /^\d+\.\d+\.\d+$/, "exact version pins only");
@@ -89,10 +81,11 @@ describe("the package", () => {
       "handout.mjs",
       "package.json",
       "setup/SKILL.md",
+      "tidy/SKILL.md",
     ]);
   });
 
-  it("carries the licence of every third-party package in the bundle (issue #411)", async () => {
+  it("carries the licence of every third-party package, zod included, with its MIT text", async () => {
     const notices = await readFile(join(CLI, "THIRD_PARTY_NOTICES"), "utf8");
     assert.match(notices, /^zod \d+\.\d+\.\d+ \(MIT\)$/m);
     assert.match(notices, /Permission is hereby granted, free of charge/);
@@ -110,7 +103,7 @@ describe("the CLI", () => {
     ["claude", [".claude", "skills"]],
     ["codex", [".agents", "skills"]],
   ]) {
-    it(`skill install --agent ${agent} copies the packaged SKILL.md and setup skill`, async () => {
+    it(`skill install --agent ${agent} copies the three packaged skills`, async () => {
       const env = { HOME: home, USERPROFILE: home };
       const result = await run(
         process.execPath,
@@ -123,6 +116,9 @@ describe("the CLI", () => {
       const setup = await readFile(join(home, ...parts, "handout-setup", "SKILL.md"), "utf8");
       assert.equal(setup, await readFile(join(CLI, "setup", "SKILL.md"), "utf8"));
       assert.match(setup, /^---\nname: handout-setup\n/);
+      const tidy = await readFile(join(home, ...parts, "handout-tidy", "SKILL.md"), "utf8");
+      assert.equal(tidy, await readFile(join(CLI, "tidy", "SKILL.md"), "utf8"));
+      assert.match(tidy, /^---\nname: handout-tidy\n/);
     });
   }
 
@@ -161,6 +157,15 @@ describe("the Claude Code plugin", () => {
     assert.equal(
       await readFile(join(plugin, "skills", "setup", "SKILL.md"), "utf8"),
       packaged.replace(/^---\nname: handout-setup\n/, "---\nname: setup\n"),
+    );
+  });
+
+  it("ships the tidy skill as /handout:tidy: the package's file with name: tidy", async () => {
+    const plugin = join(ROOT, "plugins", "handout");
+    const packaged = await readFile(join(CLI, "tidy", "SKILL.md"), "utf8");
+    assert.equal(
+      await readFile(join(plugin, "skills", "tidy", "SKILL.md"), "utf8"),
+      packaged.replace(/^---\nname: handout-tidy\n/, "---\nname: tidy\n"),
     );
   });
 

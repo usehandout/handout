@@ -31,6 +31,11 @@ offers starter collections, and adds a short Handout section to your agent's ins
 after you approve the exact change. `handout setup print-instructions --agent claude` prints that section; it never
 writes a file.
 
+Each install adds `handout-tidy` too, Handout Tidy: `/handout:tidy` with the plugin, `/handout-tidy`
+otherwise in Claude Code; in Codex, ask to tidy your Handout documents. It gives each document you
+have published a verdict (keep, update, archive, move out, trash or your call) in a private report,
+and changes nothing else unless you ask.
+
 ## Update
 
 ```bash

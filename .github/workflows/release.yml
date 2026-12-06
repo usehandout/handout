@@ -1,17 +1,5 @@
 name: Release
 
-# Stages cli/ on npm as @usehandout/cli when a skill-v<version> tag is pushed. npm trusted
-# publishing (OIDC): no npm token is stored anywhere, and npm generates the provenance attestation
-# that links each version to this repository, this workflow and the tagged commit. The trusted
-# publisher on npmjs.com names this file (release.yml) and the `npm` environment, and is
-# stage-only: the version goes live only when a maintainer approves it on npmjs.com with 2FA.
-#
-# The only workflow in this repository. The code was built and fully tested in Handout's
-# development repository before it was exported here; these jobs re-check the package about to be
-# published and nothing else. `keychain-smoke` installs the packed package on macOS, Windows and
-# Linux and round-trips a credential through the real OS keychain; `node22` runs the bundle and the
-# package tests on Node 22, the oldest the package supports; `publish` waits for both.
-
 on:
   push:
     tags: ["skill-v*"]
@@ -24,10 +12,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # npm install of the packed package as a user would (the keychain binding is an optional
-  # dependency, one prebuilt binary per platform), then cli/test/keychain-smoke.mjs: the installed
-  # `handout` moves a file credential into the OS keychain and logout removes it. No secrets and no
-  # id-token: this job never publishes.
   keychain-smoke:
     name: Keychain smoke (${{ matrix.os }})
     strategy:
@@ -45,7 +29,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
 
@@ -59,8 +43,6 @@ jobs:
           npm init -y > /dev/null
           npm install --no-audit --no-fund "$GITHUB_WORKSPACE/cli/$tarball"
 
-      # Linux has no Secret Service on a runner: gnome-keyring on a private session bus, unlocked
-      # with a throwaway password.
       - name: Install a Secret Service (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -80,8 +62,6 @@ jobs:
             node cli/test/keychain-smoke.mjs "$pkg"
           fi
 
-  # The package supports Node 22 and later (engines >=22): run the bundle and the package tests on
-  # the oldest supported Node before anything is staged (#494 follow-up 5).
   node22:
     name: Node 22 floor
     runs-on: ubuntu-24.04
@@ -95,7 +75,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
 
@@ -118,7 +98,7 @@ jobs:
     environment: npm
     permissions:
       contents: read
-      id-token: write # npm trusted publishing and provenance
+      id-token: write
     steps:
       - name: Check out the tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -126,13 +106,12 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
 
-      # Staged publishing needs npm 11.15.0 or later. Fail rather than install one from the registry
-      # inside the publishing job.
       - name: Check the npm version
         run: |
           set -euo pipefail
@@ -146,9 +125,6 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: node --test "cli/test/*.test.mjs"
 
-      # Stage only: the version is installable once a maintainer approves it on npmjs.com
-      # (Staged packages tab) with 2FA. `publishConfig` in cli/package.json sets public access and
-      # provenance.
       - name: Stage on npm (provenance)
         working-directory: cli
         run: npm stage publish
