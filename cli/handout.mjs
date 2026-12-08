@@ -20433,6 +20433,7 @@ var ErrorCode = external_exports.enum([
     "slug_taken",
     "handle_taken",
     "version_mismatch",
+    "access_changed",
     "comment_limit",
     "gone",
     "payload_too_large",
@@ -20724,6 +20725,7 @@ var PatchDocumentRequest = external_exports.object({
     allowlist: Allowlist.optional(),
     allowlistAdd: Allowlist.optional(),
     ifExposure: Exposure.optional(),
+    ifAllowlist: Allowlist.optional(),
     unlisted: external_exports.boolean().optional(),
     publicDirectory: external_exports.boolean().optional(),
     expiresAt: IsoInstant.nullable().optional(),
@@ -21729,6 +21731,11 @@ var BetaInviteCheckRequest = external_exports.object({
     marker: external_exports.string().min(1).max(512)
 });
 var BetaInviteCheckResponse = external_exports.object({ invite: external_exports.boolean() });
+var AuthReturnCheckRequest = external_exports.object({
+    oobCode: external_exports.string().min(1).max(2048),
+    token: external_exports.string().min(1).max(1024)
+});
+var AuthReturnCheckResponse = external_exports.object({ path: external_exports.string().nullable() });
 function signupClosedMessage(email3) {
     return `Handout is invite-only, and there's no account for ${email3 || "this address"}. If you were invited, sign in with the address your invite was sent to, or use the link in your invite email.`;
 }
@@ -21974,11 +21981,10 @@ function auditSentence(action, details) {
             };
         }
         case "external-images-changed": {
-            const key = bool(details, "allowed") !== void 0 ? "allowed" : "value";
-            const allowed = bool(details, key);
+            const allowed = bool(details, "allowed");
             return {
                 sentence: allowed === void 0 ? "External-images setting changed" : `External images ${allowed ? "allowed" : "blocked"}`,
-                consumed: [key]
+                consumed: ["allowed"]
             };
         }
         case "expiry-set": {
@@ -22228,25 +22234,27 @@ import { chmod, mkdir, readFile as readFile2, rename, rm, writeFile } from "node
 import { homedir } from "node:os";
 import { dirname, join as join2 } from "node:path";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 var cachedVersion;
+var PACKAGE_JSON = new URL("../package.json", import.meta.url);
+function packageVersion(read = () => readFileSync(PACKAGE_JSON, "utf8")) {
+    const file2 = fileURLToPath(PACKAGE_JSON);
+    let parsed;
+    try {
+        parsed = JSON.parse(read());
+    }
+    catch (cause) {
+        throw new Error(`Cannot read the CLI version from ${file2}`, { cause });
+    }
+    if (typeof parsed === "object" && parsed !== null && "version" in parsed && typeof parsed.version === "string") {
+        return parsed.version;
+    }
+    throw new Error(`Cannot read the CLI version from ${file2}: no "version" string`);
+}
 function bundledVersion() {
     if (cachedVersion !== void 0)
         return cachedVersion;
-    if ("1.10.0".length > 0) {
-        cachedVersion = "1.10.0";
-        return cachedVersion;
-    }
-    try {
-        const raw = readFileSync(new URL("../package.json", import.meta.url), "utf8");
-        const parsed = JSON.parse(raw);
-        if (typeof parsed === "object" && parsed !== null && "version" in parsed && typeof parsed.version === "string") {
-            cachedVersion = parsed.version;
-            return cachedVersion;
-        }
-    }
-    catch {
-    }
-    cachedVersion = "0.0.0";
+    cachedVersion = "1.11.0".length > 0 ? "1.11.0" : packageVersion();
     return cachedVersion;
 }
 var UPDATE_HINT = `update it with: ${CLI_UPGRADE_COMMAND}`;
@@ -23438,6 +23446,16 @@ __export(collections_exports, {
     removeCollectionItems: () => removeCollectionItems,
     reorderCollectionItems: () => reorderCollectionItems
 });
+function parseJsonOr(text, fallback) {
+    try {
+        return JSON.parse(text);
+    }
+    catch (err) {
+        if (err instanceof SyntaxError)
+            return fallback;
+        throw err;
+    }
+}
 import { readFile as readFile3, rm as rm2, stat as stat2 } from "node:fs/promises";
 import { basename as basename2, join as join3 } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -23873,14 +23891,9 @@ async function refreshIdToken(credential, deps, onDead) {
         throw networkError(`Could not reach the sign-in service to refresh your session: ${errorMessage(err)}. Check your connection and try again.`, err);
     }
     const text = await response.text().catch(() => "");
-    let body = {};
-    try {
-        const parsed = JSON.parse(text);
-        if (typeof parsed === "object" && parsed !== null)
-            body = parsed;
-    }
-    catch {
-    }
+    const parsed = parseJsonOr(text, void 0);
+    const isJson = typeof parsed === "object" && parsed !== null;
+    const body = isJson ? parsed : {};
     if (!response.ok) {
         const error62 = body["error"];
         const message = typeof error62 === "object" && error62 !== null ? error62["message"] ?? "" : "";
@@ -23890,7 +23903,9 @@ async function refreshIdToken(credential, deps, onDead) {
                 await onDead();
             throw notSignedIn();
         }
-        throw new CliError(`Could not refresh your session (the sign-in service answered ${response.status}).`, {
+        const flat = text.replace(/\s+/g, " ").trim().slice(0, 200);
+        const raw = isJson || flat === "" ? "" : `: ${flat}`;
+        throw new CliError(`Could not refresh your session (the sign-in service answered ${response.status}${raw}).`, {
             exitCode: 1,
             code: "network"
         });
@@ -24038,6 +24053,14 @@ function detailString(details, key) {
     const value = details[key];
     return typeof value === "string" ? value : void 0;
 }
+var FIELD_FLAGS = { requestAcknowledgment: "--no-request-ack" };
+function badRequestText(server, details) {
+    const field = detailString(details, "field");
+    const flag = field === void 0 ? void 0 : FIELD_FLAGS[field];
+    if (field === void 0 || flag === void 0)
+        return server;
+    return server.replace(`(${field}: false)`, `(${flag})`);
+}
 function apiError(status, body, context, extra = {}) {
     let code2;
     let message;
@@ -24055,7 +24078,7 @@ function apiError(status, body, context, extra = {}) {
                 message = `Request rejected (400 Bad Request): ${detailIssues(details) ?? server}`;
                 break;
             case "bad_request":
-                message = `Request rejected (400 Bad Request): ${server.replace("(requestAcknowledgment: false)", "(--no-request-ack)")}`;
+                message = `Request rejected (400 Bad Request): ${badRequestText(server, details)}`;
                 break;
             case "unauthenticated":
                 message = detailString(details, "reason") === SESSION_REVOKED_REASON ? "Your session was signed out everywhere (401 Unauthorized). Run: handout login" : "Authentication failed (401 Unauthorized): the access token was rejected. Run: handout login";
@@ -24089,6 +24112,9 @@ function apiError(status, body, context, extra = {}) {
                 break;
             case "handle_taken":
                 message = "That handle is already taken (409 Conflict): choose a different handle.";
+                break;
+            case "access_changed":
+                message = `The list of people changed since it was read (409 Conflict): nothing was changed. Check the current list with: handout get ${context.slug ?? "<slug>"} --json, edit your list to match what you want, then run the command again. Or add --force to replace it anyway.`;
                 break;
             case "version_mismatch": {
                 const expected = detailNumber(details, "expectedVersion");
@@ -25957,6 +25983,7 @@ var MANAGE_USAGE = buildUsage({
     flags: [
         ["--exposure <audience>", "private, people, password or open"],
         ["--people <entry>", "Replace the allowlist (emails or @domains; --people \"\" clears)"],
+        ["--force", "With --people: replace the list even if it changed since it was read"],
         ["--password <secret> | --no-password", "Set or remove the shared password ('-' reads stdin)"],
         ["--revoke | --restore", "Turn the link off or back on"],
         ["--expires <when> | --no-expires", "Set or remove the expiry"],
@@ -26000,7 +26027,8 @@ var SINGLES = [
     "--no-expires",
     "--one-time",
     "--no-max-views",
-    "--clear-branding"
+    "--clear-branding",
+    "--force"
 ];
 var NEEDS_CHANGE = "manage needs at least one change: --exposure, --people, --password, --no-password, --revoke, --restore, --expires, --no-expires, --max-views, --one-time, --no-max-views, --label, --notify-on-view, --no-notify-on-view, --view-only, --no-view-only, --watermark, --no-watermark, --request-ack, --no-request-ack, --allow-source-download, --no-source-download, --allow-external-images, --no-external-images, --interactive, --no-interactive, --connect-src, --logo-url, --accent-color, --clear-branding, --retain-versions, --unlisted, or --no-unlisted.";
 async function parseManageArgs(argv, deps) {
@@ -26148,7 +26176,7 @@ async function parseManageArgs(argv, deps) {
         body["retainVersions"] = retain;
     if (Object.keys(body).length === 0)
         throw usageError(NEEDS_CHANGE);
-    return { ref, patch: buildPatchRequest(body) };
+    return { ref, patch: buildPatchRequest(body), force: seen.has("--force") };
 }
 function buildPatchRequest(body) {
     const parsed = PatchDocumentRequest.safeParse(body);
@@ -26201,7 +26229,11 @@ async function manageDocument(ctx) {
     const parsed = await parseManageArgs(ctx.args, { ...ctx.passwordDeps, now: ctx.now });
     const { handle, slug } = await resolveDocumentRef(ctx, parsed.ref);
     const client = await ctx.client();
-    const doc = await client.patchDocument(handle, slug, parsed.patch);
+    const patch = parsed.patch.allowlist === void 0 || parsed.force ? parsed.patch : {
+        ...parsed.patch,
+        ifAllowlist: (await client.getDocument(handle, slug)).allowlist ?? []
+    };
+    const doc = await client.patchDocument(handle, slug, patch);
     return result("manage", doc);
 }
 var commands3 = {
@@ -27740,7 +27772,7 @@ function formatSettings(data) {
     }
     return lines.join("\n");
 }
-var SETUP_TIP = "Tip: Handout setup can save your publishing defaults (format, audience, labels) and add Handout to your agent's instructions. In Claude Code type /handout:setup (plugin) or /handout-setup; in Codex ask for the handout-setup skill. This tip is shown once.";
+var SETUP_TIP = "Tip: Handout setup can save your publishing defaults (format, audience, labels) and add Handout to your agent's instructions. In Claude Code type /handout:setup (plugin) or /handout-setup; in Codex type $handout-setup. This tip is shown once.";
 async function maybeSetupTip(ctx, settings) {
     if (ctx.quiet)
         return;
@@ -28058,6 +28090,13 @@ async function postJson(deps, url2, body, what) {
         throw networkError(`Could not reach ${what}: ${errorMessage(err)}. Check your connection and try again.`, err);
     }
 }
+var SignInFailed = class extends CliError {
+    pageDetail;
+    constructor(cause) {
+        super(`${cause}; run handout login again.`, { code: "auth" });
+        this.pageDetail = `${cause}.`;
+    }
+};
 async function runLoginFlow(deps) {
     const pkce = createPkce(deps.random);
     const server = await startCallbackServer(pkce, deps.timeoutMs ?? LOGIN_TIMEOUT_MS, deps.host);
@@ -28091,7 +28130,7 @@ async function runLoginFlow(deps) {
         callback.finish(200, {
             tone: "error",
             heading: "Sign-in didn't finish",
-            detail: errorMessage(err).replace(/;?\s*run handout login again\.?$/i, ".")
+            detail: err instanceof SignInFailed ? err.pageDetail : errorMessage(err)
         });
         throw err;
     }
@@ -28101,16 +28140,10 @@ async function completeSignIn(deps, code2, pkce) {
     const exchange = await postJson(deps, `${apiBase}/public/cli-token`, { code: code2, codeVerifier: pkce.verifier }, "Handout");
     if (!exchange.ok) {
         if (exchange.status === 401) {
-            throw new CliError("Sign-in could not be completed (the code was rejected or expired); run handout login again.", { code: "auth" });
+            throw new SignInFailed("Sign-in could not be completed (the code was rejected or expired)");
         }
         const text = await exchange.text().catch(() => "");
-        let parsed = text;
-        try {
-            parsed = JSON.parse(text);
-        }
-        catch {
-        }
-        throw apiError(exchange.status, parsed, { resource: "workspace", handle: "" }, { host: deps.host });
+        throw apiError(exchange.status, parseJsonOr(text, text), { resource: "workspace", handle: "" }, { host: deps.host });
     }
     const tokenBody = CliTokenResponse.safeParse(await exchange.json().catch(() => void 0));
     if (!tokenBody.success) {
@@ -28124,7 +28157,7 @@ async function completeSignIn(deps, code2, pkce) {
     const refreshToken = record2["refreshToken"];
     const expiresIn = Number(record2["expiresIn"]);
     if (!signIn.ok || typeof idToken !== "string" || typeof refreshToken !== "string" || !Number.isFinite(expiresIn)) {
-        throw new CliError(`Sign-in could not be completed (the sign-in service answered ${signIn.status}); run handout login again.`, { code: "auth" });
+        throw new SignInFailed(`Sign-in could not be completed (the sign-in service answered ${signIn.status})`);
     }
     const claims = decodeJwtPayload(idToken);
     const uid = typeof claims["sub"] === "string" ? claims["sub"] : "";
@@ -30112,6 +30145,8 @@ var skill_exports = {};
 __export(skill_exports, {
     LEGACY_INSTALL_FILES: () => LEGACY_INSTALL_FILES,
     SETUP_SKILL_FOLDER: () => SETUP_SKILL_FOLDER,
+    SETUP_SKILL_POLICY: () => SETUP_SKILL_POLICY,
+    SETUP_SKILL_POLICY_PATH: () => SETUP_SKILL_POLICY_PATH,
     SKILL_AGENTS: () => SKILL_AGENTS,
     SKILL_FOLDER: () => SKILL_FOLDER,
     TIDY_SKILL_FOLDER: () => TIDY_SKILL_FOLDER,
@@ -30127,7 +30162,7 @@ import { randomBytes as randomBytes3 } from "node:crypto";
 import { access, mkdir as mkdir2, readFile as readFile6, rename as rename2, rm as rm4, writeFile as writeFile4 } from "node:fs/promises";
 import { homedir as homedir2 } from "node:os";
 import { dirname as dirname2, isAbsolute, join as join5, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
 var SKILL_AGENTS = {
     claude: { label: "Claude Code" },
     codex: { label: "Codex" }
@@ -30156,14 +30191,16 @@ function packagedSkillPath(env, moduleUrl = import.meta.url) {
     const override = env["HANDOUT_SKILL_SOURCE"]?.trim();
     if (override !== void 0 && override !== "")
         return resolve(override);
-    const here = dirname2(fileURLToPath(moduleUrl));
-    const bundled = "1.10.0".length > 0;
+    const here = dirname2(fileURLToPath2(moduleUrl));
+    const bundled = "1.11.0".length > 0;
     return bundled ? join5(here, "SKILL.md") : join5(here, "..", "..", "SKILL.md");
 }
 var SETUP_SKILL_FOLDER = "handout-setup";
 function packagedSetupSkillPath(env, moduleUrl = import.meta.url) {
     return join5(dirname2(packagedSkillPath(env, moduleUrl)), "setup", "SKILL.md");
 }
+var SETUP_SKILL_POLICY_PATH = ["agents", "openai.yaml"];
+var SETUP_SKILL_POLICY = "policy:\n  allow_implicit_invocation: false\n";
 var TIDY_SKILL_FOLDER = "handout-tidy";
 function packagedTidySkillPath(env, moduleUrl = import.meta.url) {
     return join5(dirname2(packagedSkillPath(env, moduleUrl)), "tidy", "SKILL.md");
@@ -30205,9 +30242,9 @@ function installLine(name, skill, data) {
 registerOutput("skill-install", {
     json: (data) => data,
     text: (data) => [
-        installLine("Handout skill", data, data),
+        installLine("Handout publish skill", data, data),
         installLine("Handout setup skill", data.setup, data),
-        installLine("Handout Tidy skill", data.tidy, data)
+        installLine("Handout tidy skill", data.tidy, data)
     ].join("\n"),
     notes: (data) => {
         const notes = [];
@@ -30245,8 +30282,8 @@ async function readPackaged(source, what) {
         throw fileError(`This CLI's ${what} is missing (${source}): ${errorMessage(err)}. Reinstall the CLI.`, err);
     }
 }
-async function installOne(contents, folder) {
-    const target = join5(folder, "SKILL.md");
+async function installOne(contents, folder, fileName = "SKILL.md") {
+    const target = join5(folder, fileName);
     let current;
     try {
         current = await readFile6(target);
@@ -30304,7 +30341,15 @@ ${INSTALL_USAGE}`);
     const tidySkill = await readPackaged(packagedTidySkillPath(ctx.env), "tidy skill");
     const folder = join5(skillsDir, SKILL_FOLDER);
     const installed = await installOne(main2, folder);
-    const setup = await installOne(setupSkill, join5(skillsDir, SETUP_SKILL_FOLDER));
+    const setupFolder = join5(skillsDir, SETUP_SKILL_FOLDER);
+    let setup = await installOne(setupSkill, setupFolder);
+    if (agent !== "claude") {
+        const [policyFolder, policyFile] = SETUP_SKILL_POLICY_PATH;
+        const policy = await installOne(Buffer.from(SETUP_SKILL_POLICY), join5(setupFolder, policyFolder), policyFile);
+        if (setup.status === "unchanged" && policy.status !== "unchanged") {
+            setup = { path: setup.path, status: "updated" };
+        }
+    }
     const tidy = await installOne(tidySkill, join5(skillsDir, TIDY_SKILL_FOLDER));
     const legacyFiles = [];
     for (const name of LEGACY_INSTALL_FILES) {
@@ -30966,8 +31011,8 @@ var commands16 = {
 };
 import { realpathSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
-import { fileURLToPath as fileURLToPath2, pathToFileURL } from "node:url";
-import { mkdir as mkdir3, readFile as readFile8, rename as rename3, writeFile as writeFile5 } from "node:fs/promises";
+import { fileURLToPath as fileURLToPath3, pathToFileURL } from "node:url";
+import { mkdir as mkdir3, readFile as readFile8, rename as rename3, rm as rm5, writeFile as writeFile5 } from "node:fs/promises";
 import { dirname as dirname4, join as join7 } from "node:path";
 function compareVersions(a, b) {
     const left = parseVersion(a);
@@ -31021,14 +31066,15 @@ async function readStamp(path) {
     }
 }
 async function writeStamp(path, stamp) {
+    const tmp = `${path}.${process.pid}.tmp`;
     try {
         await mkdir3(dirname4(path), { recursive: true, mode: 448 });
-        const tmp = `${path}.${process.pid}.tmp`;
         await writeFile5(tmp, `${JSON.stringify(stamp)}
 `, { mode: 384 });
         await rename3(tmp, path);
     }
     catch {
+        await rm5(tmp, { force: true }).catch(() => void 0);
     }
 }
 async function fetchManifest(host, deps) {
@@ -31579,7 +31625,10 @@ async function execute(argv, deps = defaultDeps()) {
                     }
                 });
             }
-            catch {
+            catch (renderError) {
+                const note = `could not show the partial result: ${errorMessage(renderError)}`;
+                deps.io.stderr.write(json2 ? jsonLine({ warning: note }) : `warning: ${terminalSafe(note)}
+`);
             }
         }
         if (json2) {
@@ -31615,7 +31664,7 @@ function isMainModule(entry, moduleUrl) {
     if (moduleUrl === pathToFileURL(entry).href)
         return true;
     try {
-        return fileURLToPath2(moduleUrl) === realpathSync(entry);
+        return fileURLToPath3(moduleUrl) === realpathSync(entry);
     }
     catch {
         return false;

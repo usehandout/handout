@@ -73,6 +73,7 @@ const credential = {
 const fileText = `${JSON.stringify(credential, null, 2)}\n`;
 assert.ok(Buffer.byteLength(fileText) > 1550, "the smoke login must be realistic in size");
 
+let passed = false;
 const home = await mkdtemp(join(tmpdir(), "handout-keychain-smoke-"));
 const configDir = join(home, "handout");
 const configFile = join(configDir, "config.json");
@@ -145,12 +146,20 @@ try {
   assert.equal(logout.code, 0, logout.stderr);
   assert.equal(logout.stdout.trim(), `Signed out of ${HOST}`);
   assert.equal(entry.getSecret(), null, "the keychain still holds the credential");
-  process.stdout.write(`keychain-smoke: ok on ${process.platform}-${process.arch}\n`);
+  passed = true;
 } finally {
+  let cleanupFailure;
   try {
     entry.deleteCredential();
-    // eslint-disable-next-line no-empty -- cleanup is best-effort
-  } catch {}
+  } catch (err) {
+    cleanupFailure = err;
+  }
   server.close();
   await rm(home, { recursive: true, force: true });
+  if (cleanupFailure !== undefined) {
+    process.stderr.write(`keychain-smoke: cleanup failed: ${cleanupFailure}\n`);
+    process.exitCode = 1;
+  } else if (passed) {
+    process.stdout.write(`keychain-smoke: ok on ${process.platform}-${process.arch}\n`);
+  }
 }

@@ -55,7 +55,7 @@ Then make this skill available to your agent:
 | Codex                  | `handout skill install --agent codex` (writes `~/.agents/skills/handout/SKILL.md`).                                                                                                                    |
 | Another terminal agent | `handout skill install --dir <its skills directory>`.                                                                                                                                                  |
 
-`handout skill install` copies the `SKILL.md` that ships with the installed CLI into `<skills directory>/handout/SKILL.md`, the setup skill into `<skills directory>/handout-setup/SKILL.md`, and the Handout Tidy skill into `<skills directory>/handout-tidy/SKILL.md`; `--agent claude` uses `~/.claude/skills`. If the agent discovers skills automatically, start a new conversation after installation. Otherwise ask it to read that `SKILL.md` before using Handout. Installing the CLI does not itself make every agent load the skill.
+`handout skill install` copies the `SKILL.md` that ships with the installed CLI into `<skills directory>/handout/SKILL.md`, the setup skill into `<skills directory>/handout-setup/SKILL.md`, and the tidy skill into `<skills directory>/handout-tidy/SKILL.md`; `--agent claude` uses `~/.claude/skills`. If the agent discovers skills automatically, start a new conversation after installation. Otherwise ask it to read that `SKILL.md` before using Handout. Installing the CLI does not itself make every agent load the skill.
 
 The CLI talks to `https://usehandout.com` unless `--host` or `HANDOUT_HOST` names another Handout site.
 
@@ -63,7 +63,7 @@ The CLI talks to `https://usehandout.com` unless `--host` or `HANDOUT_HOST` name
 
 **Handout Tidy.** `handout skill install` also installs `handout-tidy` (`/handout:tidy` with the Claude Code plugin, `/handout-tidy` otherwise), a check of everything the user has published that gives each document a verdict in a private report and changes nothing else. Use it when the user asks to tidy or review their Handout library, or accepts the offer of a tidy; never start it on your own.
 
-**Guided setup.** `handout skill install` also installs `handout-setup`, a one-time guided setup that the user starts (`/handout:setup` with the Claude Code plugin, `/handout-setup` otherwise). It saves the account's publishing defaults and can add a Handout section to the agent's instructions. Do not suggest it on your own: when `handout settings get` prints a setup tip on stderr (at most once per machine), pass it on to the user in one line, and say nothing more about setup.
+**Guided setup.** `handout skill install` also installs `handout-setup`, a one-time guided setup that the user starts (`/handout:setup` with the Claude Code plugin, `$handout-setup` in Codex, `/handout-setup` otherwise). It saves the account's publishing defaults and can add a Handout section to the agent's instructions. Do not suggest it on your own: when `handout settings get` prints a setup tip on stderr (at most once per machine), pass it on to the user in one line, and say nothing more about setup.
 
 ## Sign in
 
@@ -218,7 +218,7 @@ Pass `--json` whenever you will parse the output, and never scrape the text outp
 - `purge`: `{"slug","purged":true}`; `collections delete`: `{"slug","deleted":true}`; `use`: `{"defaultWorkspace":"<handle>"}`;
 - `activity`: the activity record alone; everything else: the API response unchanged.
 
-Errors under `--json` are one JSON line on stderr: `{"error":{"code":"<code>","message":"<message>","status"?:<http>,"details"?:{...},"requestId"?:"<id>"}}`. `code` is the API error code (`plan_limit`, `slug_taken`, ...) or one of `usage`, `file`, `config`, `auth`, `network`, `response_shape`, `cancelled`, `version_unsupported`. Exit codes: 0 success, 1 failure, 2 not signed in, 3 CLI too old. Commands with no `--json`: `login`, `logout`, `source`, `versions source`, `read`, `open`, `help`.
+Errors under `--json` are one JSON line on stderr (optionally preceded by one `{"warning":"<message>"}` line): `{"error":{"code":"<code>","message":"<message>","status"?:<http>,"details"?:{...},"requestId"?:"<id>"}}`. `code` is the API error code (`plan_limit`, `slug_taken`, ...) or one of `usage`, `file`, `config`, `auth`, `network`, `response_shape`, `cancelled`, `version_unsupported`. Exit codes: 0 success, 1 failure, 2 not signed in, 3 CLI too old. Commands with no `--json`: `login`, `logout`, `source`, `versions source`, `read`, `open`, `help`.
 
 stdout carries only the result; every notice, summary line and warning goes to stderr.
 
