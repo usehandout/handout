@@ -19542,6 +19542,15 @@ function multilineText(schema) {
         message: MULTILINE_TEXT_MESSAGE
     });
 }
+function byName(a, b) {
+    return a.localeCompare(b, void 0, { numeric: true, sensitivity: "base" });
+}
+function sortNames(names) {
+    return [...names].sort(byName);
+}
+function sortNamed(items) {
+    return [...items].sort((a, b) => byName(a.name, b.name));
+}
 var OperatorRole = external_exports.string();
 var CanList = external_exports.array(external_exports.string());
 var ReportReason = external_exports.enum([
@@ -22254,7 +22263,7 @@ function packageVersion(read = () => readFileSync(PACKAGE_JSON, "utf8")) {
 function bundledVersion() {
     if (cachedVersion !== void 0)
         return cachedVersion;
-    cachedVersion = "1.11.0".length > 0 ? "1.11.0" : packageVersion();
+    cachedVersion = "1.12.0".length > 0 ? "1.12.0" : packageVersion();
     return cachedVersion;
 }
 var UPDATE_HINT = `update it with: ${CLI_UPGRADE_COMMAND}`;
@@ -24766,22 +24775,21 @@ async function resolveContext(options) {
     return { host: options.host, apiBase, config: config2, getToken, fetchImpl, client };
 }
 function reorderExactly(current, requested, spec) {
-    const fold = spec.fold ?? ((name) => name);
-    const byKey = new Map(current.map((item) => [fold(spec.nameOf(item)), item]));
+    const byKey = new Map(current.map((item) => [spec.nameOf(item), item]));
     const seen = new Set();
     const repeated = [];
     for (const name of requested) {
-        if (seen.has(fold(name)))
+        if (seen.has(name))
             repeated.push(name);
-        seen.add(fold(name));
+        seen.add(name);
     }
-    const missing = current.filter((item) => !seen.has(fold(spec.nameOf(item)))).map(spec.nameOf);
-    const unknown2 = [...new Set(requested.filter((name) => !byKey.has(fold(name))))];
+    const missing = current.filter((item) => !seen.has(spec.nameOf(item))).map(spec.nameOf);
+    const unknown2 = [...new Set(requested.filter((name) => !byKey.has(name)))];
     if (missing.length > 0 || unknown2.length > 0 || repeated.length > 0) {
         const more = repeated.length > 0 ? `; listed more than once: ${[...new Set(repeated)].join(", ")}` : "";
         throw usageError(`reorder must list every ${spec.noun} exactly once; missing: ${missing.join(", ")}; unknown: ${unknown2.join(", ")}${more}.`);
     }
-    return requested.map((name) => byKey.get(fold(name)));
+    return requested.map((name) => byKey.get(name));
 }
 function scanArgs(argv, spec) {
     const valueFlags = new Set(spec.values ?? []);
@@ -24886,12 +24894,13 @@ var UPDATE_USAGE2 = buildUsage({
 });
 var LIST_USAGE = buildUsage({
     synopsis: ["handout collections list [--limit <n>] [--cursor <token>] [--all]"],
+    description: "Lists every collection, A to Z by name. With --limit or --cursor it fetches one page, newest first, and orders only that page by name.",
     flags: [
         ["--limit <n>", "Page size (1-200)"],
         ["--cursor <token>", "Continue from a previous page"],
-        ["--all", "Walk every page"]
+        ["--all", "Walk every page, even with --limit"]
     ],
-    examples: ["handout collections list", "handout collections list --all --json"]
+    examples: ["handout collections list", "handout collections list --json"]
 });
 var GET_USAGE = buildUsage({
     synopsis: ["handout collections get <slug>"],
@@ -25383,7 +25392,7 @@ async function runList(ctx) {
     const limit = limitFlag === void 0 ? void 0 : parseLimit(limitFlag);
     const handle = await ctx.workspace();
     const client = await ctx.client();
-    if (all) {
+    if (all || limit === void 0 && cursor === void 0) {
         const items = await fetchAllPages((next) => client.listCollections(handle, { limit, cursor: next }));
         return result("collections-list", { response: { items }, more: false });
     }
@@ -25393,7 +25402,7 @@ async function runList(ctx) {
 function formatCollectionList(response, now) {
     if (response.items.length === 0)
         return "No collections.";
-    return response.items.map((item) => fields(item.url, item.exposure, plural2(item.itemCount, "item"), item.revokedAt !== void 0 && "revoked", item.expiresAt !== void 0 && new Date(item.expiresAt).getTime() < now.getTime() && "expired", item.name)).join("\n");
+    return sortNamed(response.items).map((item) => fields(item.url, item.exposure, plural2(item.itemCount, "item"), item.revokedAt !== void 0 && "revoked", item.expiresAt !== void 0 && new Date(item.expiresAt).getTime() < now.getTime() && "expired", item.name)).join("\n");
 }
 async function runGet(ctx) {
     const context = CONTEXT("get");
@@ -27892,30 +27901,23 @@ var ESCAPES = {
 function escapeHtml(text) {
     return text.replace(/[&<>"']/g, (ch) => ESCAPES[ch] ?? ch);
 }
-var MARK_GLYPH = "M12 0h6v1h-6zM12 1h10v1h-10zM12 2h3v1h-3zM18 2h9v1h-9zM12 3h3v1h-3zM22 3h6v1h-6zM11 4h3v1h-3zM25 4h3v1h-3zM11 5h3v1h-3zM15 5h6v1h-6zM25 5h3v1h-3zM11 6h3v1h-3zM15 6h9v1h-9zM25 6h3v1h-3zM11 7h3v1h-3zM16 7h8v1h-8zM25 7h3v1h-3zM11 8h3v1h-3zM21 8h6v1h-6zM10 9h3v1h-3zM24 9h3v1h-3zM10 10h3v1h-3zM24 10h3v1h-3zM10 11h3v1h-3zM24 11h3v1h-3zM10 12h3v1h-3zM24 12h3v1h-3zM10 13h3v1h-3zM23 13h3v1h-3zM23 14h3v1h-3zM7 15h5v1h-5zM23 15h3v1h-3zM5 16h7v1h-7zM23 16h3v1h-3zM4 17h8v1h-8zM22 17h3v1h-3zM3 18h5v1h-5zM22 18h3v1h-3zM3 19h4v1h-4zM8 19h3v1h-3zM22 19h3v1h-3zM3 20h3v1h-3zM8 20h2v1h-2zM13 20h2v1h-2zM22 20h3v1h-3zM2 21h4v1h-4zM10 21h3v1h-3zM14 21h6v1h-6zM22 21h3v1h-3zM0 22h12v1h-12zM15 22h9v1h-9zM0 23h11v1h-11zM20 23h4v1h-4zM1 24h9v1h-9zM1 25h5v1h-5zM1 26h4v1h-4zM2 27h1v1h-1z";
-var MARK_PAGE = "M7.37 0 16 1.83 13.49 13.63 4.86 11.8ZM8.29 1.42 14.57 2.76 12.56 12.21 6.28 10.88ZM8.68 2.46 13.68 3.52 13.37 4.94 8.38 3.88Z";
-var MARK_JAWS = "M4.05 8.61 6.83 8.61 7.11 8.92 6.97 9.89 6.57 10.26 4.72 10.29 3.73 11.14 3.44 12.28 2.87 11.57 1.74 11.57 2.11 10.35ZM5.8 12.09 7.46 12.38 5.76 14.18 4.2 14.18 4.15 13.3 3.77 12.8 5.19 12.76Z";
-var MARK_WRIST = "M0 12.99 1.6 11.91 2.73 11.91 3.84 13.3 3.87 14.46 1.31 16 0.97 15.74Z";
-var MARK_PIVOT = "M1.66 13.63a0.62 0.62 0 1 0 1.24 0a0.62 0.62 0 1 0 -1.24 0Z";
-var MARK = `<svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path class="glyph" shape-rendering="crispEdges" d="${MARK_GLYPH}"/><g class="drawing" transform="scale(1.75)"><path fill-rule="evenodd" d="${MARK_PAGE}"/><path class="knock" stroke-width="0.74" d="${MARK_JAWS}"/><path class="bold" stroke-width="0.3" d="${MARK_JAWS}"/><path class="knock" stroke-width="0.58" d="${MARK_WRIST}"/><path class="bold" stroke-width="0.3" d="${MARK_WRIST}"/><path class="pivot" d="${MARK_PIVOT}"/></g></svg>`;
+var MARK_PAGE = "M11 0h6a2 2 0 0 1 2 2v16H9V2a2 2 0 0 1 2-2z";
+var MARK_GRIPPER = "M4 11h3v9h14v-9h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7v3h-6v-3H4a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2z";
+var MARK = `<svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path class="page" d="${MARK_PAGE}"/><path d="${MARK_GRIPPER}"/></svg>`;
 var ICONS = {
     ok: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     error: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6.5M12 17.2v.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`
 };
 var STYLE = `
-:root{--bg:#f2f5f8;--surface:#fff;--ink:#12171e;--muted:#586271;--line:#cbd3dc;--ok:#1e6b4b;--ok-bg:#e3f2ea;--bad:#a8123f;--bad-bg:#fbe9ef;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#13171c;--surface:#1a1f25;--ink:#e9edf2;--muted:#98a3b0;--line:#333c46;--ok:#6fcf9f;--ok-bg:#1f3029;--bad:#f57a9b;--bad-bg:#3a1f29;color-scheme:dark}}
+:root{--bg:#f2f5f8;--surface:#fff;--ink:#12171e;--muted:#586271;--line:#cbd3dc;--signal:#c92f15;--ok:#1e6b4b;--ok-bg:#e3f2ea;--bad:#a8123f;--bad-bg:#fbe9ef;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#13171c;--surface:#1a1f25;--ink:#e9edf2;--muted:#98a3b0;--line:#333c46;--signal:#ff7a5c;--ok:#6fcf9f;--ok-bg:#1f3029;--bad:#f57a9b;--bad-bg:#3a1f29;color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink)}
 body{font:16px/1.5 "Schibsted Grotesk Variable",ui-sans-serif,system-ui,"Segoe UI",Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;min-height:100vh}
 main{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:32px;box-shadow:0 12px 28px rgba(0,0,0,.08)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:-.01em;margin-bottom:28px}
 .mark{width:28px;height:28px;flex:none;fill:var(--ink)}
-.mark .drawing{display:none}
-@media (min-resolution:1.5dppx),(-webkit-min-device-pixel-ratio:1.5){.mark .glyph{display:none}.mark .drawing{display:inline}}
-.mark .knock{stroke:var(--surface);stroke-linejoin:round;paint-order:stroke}
-.mark .bold{stroke:var(--ink);stroke-linejoin:round}
-.mark .pivot{fill:var(--surface)}
+.mark .page{fill:var(--signal)}
 .status{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px}
 .status svg{width:24px;height:24px}
 .ok .status{background:var(--ok-bg);color:var(--ok)}
@@ -27987,9 +27989,9 @@ function startCallbackServer(pkce, timeoutMs, host) {
                 respond(res, 200, {
                     tone: "error",
                     heading: "Handout is in a private beta",
-                    detail: `${PRIVATE_BETA_MESSAGE} Request info: ${requestInfo}`
+                    detail: `${PRIVATE_BETA_MESSAGE} Request an invite: ${requestInfo}`
                 });
-                settle2({ error: `${PRIVATE_BETA_MESSAGE} Request info: ${requestInfo}` });
+                settle2({ error: `${PRIVATE_BETA_MESSAGE} Request an invite: ${requestInfo}` });
                 return;
             }
             if (received) {
@@ -28746,7 +28748,6 @@ var labels_exports = {};
 __export(labels_exports, {
     applyAdd: () => applyAdd2,
     applyRemove: () => applyRemove2,
-    applyReorder: () => applyReorder2,
     commands: () => commands10,
     formatLabels: () => formatLabels,
     formatLabelsEdit: () => formatLabelsEdit,
@@ -28754,7 +28755,7 @@ __export(labels_exports, {
 });
 var LIST_USAGE3 = buildUsage({
     synopsis: ["handout labels [list]"],
-    description: "Shows the workspace's suggested labels with how many documents carry each, then any other labels in use. A label says what kind of document it is (plan, spec, report); a collection says what it belongs to. Pick from the suggested list and ask before inventing a label.",
+    description: "Shows the workspace's suggested labels with how many documents carry each, then any other labels in use, each group A to Z. A label says what kind of document it is (plan, spec, report); a collection says what it belongs to. Pick from the suggested list and ask before inventing a label.",
     examples: ["handout labels", "handout labels --json"]
 });
 var ADD_USAGE2 = buildUsage({
@@ -28767,11 +28768,6 @@ var REMOVE_USAGE2 = buildUsage({
     description: "Removes labels from the suggested list. Documents that carry a label keep it; it stays a label in use.",
     examples: ["handout labels remove prototype"]
 });
-var REORDER_USAGE2 = buildUsage({
-    synopsis: ["handout labels reorder <label>..."],
-    description: "Lists every suggested label exactly once, in the new order. Run handout labels to see the current order.",
-    examples: ["handout labels reorder spec plan report review guide notes proposal prototype"]
-});
 var SEED_USAGE = buildUsage({
     synopsis: ["handout labels seed"],
     description: `Adds the starter set (${SEED_SUGGESTED_LABELS.join(", ")}) to the end of the suggested list. A label already on the list stays where it is, so nothing is lost.`,
@@ -28779,7 +28775,7 @@ var SEED_USAGE = buildUsage({
 });
 function rows(items) {
     const width = Math.max(0, ...items.map((item) => item.label.length));
-    return items.map((item) => {
+    return [...items].sort((a, b) => byName(a.label, b.label)).map((item) => {
         const row2 = `  ${item.label.padEnd(width)}  ${plural2(item.count, "document")}`;
         const match = item.matchesCollection;
         return match === void 0 ? row2 : `${row2}  (all in collection "${match.name}" (${match.slug}); suggest the collection instead)`;
@@ -28855,18 +28851,9 @@ function applyRemove2(current, labels) {
         skipped: normalizeSuggestedLabels(labels).filter((label) => !stored.has(keyOf(label)))
     };
 }
-function applyReorder2(current, labels) {
-    const suggestedLabels = reorderExactly(current, labels, {
-        noun: "suggested label",
-        nameOf: (label) => label,
-        fold: keyOf
-    });
-    return { suggestedLabels, added: [], removed: [], skipped: [] };
-}
 var EDIT_USAGE = {
     add: ADD_USAGE2,
     remove: REMOVE_USAGE2,
-    reorder: REORDER_USAGE2,
     seed: SEED_USAGE
 };
 async function runEdit(ctx, kind) {
@@ -28886,7 +28873,7 @@ async function runEdit(ctx, kind) {
     const client = await ctx.client();
     const workspace = await client.getWorkspace(handle);
     const current = workspace.suggestedLabels ?? [];
-    const edit = kind === "add" ? applyAdd2(current, labels) : kind === "seed" ? applyAdd2(current, SEED_SUGGESTED_LABELS) : kind === "remove" ? applyRemove2(current, labels) : applyReorder2(current, labels);
+    const edit = kind === "add" ? applyAdd2(current, labels) : kind === "seed" ? applyAdd2(current, SEED_SUGGESTED_LABELS) : applyRemove2(current, labels);
     if (kind === "add" || kind === "remove") {
         const note = kind === "add" ? "is already suggested" : "is not suggested";
         for (const label of edit.skipped)
@@ -28905,14 +28892,13 @@ async function runEdit(ctx, kind) {
     return result("labels-edit", { suggestedLabels, added: edit.added, removed: edit.removed });
 }
 function formatLabelsEdit(data) {
-    return data.suggestedLabels.length === 0 ? "No suggested labels." : `Suggested labels: ${data.suggestedLabels.join(", ")}`;
+    return data.suggestedLabels.length === 0 ? "No suggested labels." : `Suggested labels: ${sortNames(data.suggestedLabels).join(", ")}`;
 }
 registerOutput("labels-edit", passthrough(formatLabelsEdit));
 var commands10 = {
     "labels list": { usage: LIST_USAGE3, run: runList3 },
     "labels add": { usage: ADD_USAGE2, run: (ctx) => runEdit(ctx, "add") },
     "labels remove": { usage: REMOVE_USAGE2, run: (ctx) => runEdit(ctx, "remove") },
-    "labels reorder": { usage: REORDER_USAGE2, run: (ctx) => runEdit(ctx, "reorder") },
     "labels seed": { usage: SEED_USAGE, run: (ctx) => runEdit(ctx, "seed") }
 };
 var tidy_exports = {};
@@ -30192,7 +30178,7 @@ function packagedSkillPath(env, moduleUrl = import.meta.url) {
     if (override !== void 0 && override !== "")
         return resolve(override);
     const here = dirname2(fileURLToPath2(moduleUrl));
-    const bundled = "1.11.0".length > 0;
+    const bundled = "1.12.0".length > 0;
     return bundled ? join5(here, "SKILL.md") : join5(here, "..", "..", "SKILL.md");
 }
 var SETUP_SKILL_FOLDER = "handout-setup";
@@ -31166,7 +31152,7 @@ var COMMAND_TREE = {
     labels: {
         modules: ["labels"],
         summary: "Show and edit the workspace's suggested labels",
-        subcommands: ["list", "add", "remove", "reorder", "seed"],
+        subcommands: ["list", "add", "remove", "seed"],
         bare: "list"
     },
     search: { modules: ["documents"], summary: "Search your documents" },

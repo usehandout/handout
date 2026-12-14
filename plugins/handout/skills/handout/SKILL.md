@@ -103,7 +103,7 @@ Every command takes the global flags `--workspace/-w`, `--host`, `--json`, `--qu
 | `invite`                                  | `handout invite q3-report --to a@b.com`                         | a confirmation line                                                                                       |
 | `activity` / `audit` / `acks`             | `handout activity q3-report`                                    | views, history, acknowledgments                                                                           |
 | `list`                                    | `handout list --label report`                                   | url, audience, type, title per line; `--collection <slug>` filters to one collection                      |
-| `labels`                                  | `handout labels --json`                                         | suggested labels with usage counts; `add`, `remove`, `reorder`, `seed` edit the list                      |
+| `labels`                                  | `handout labels --json`                                         | suggested labels with usage counts; `add`, `remove`, `seed` edit the list                                 |
 | `get`                                     | `handout get q3-report`                                         | a key/value block                                                                                         |
 | `search`                                  | `handout search "quarterly"`                                    | slug, where it matched, title                                                                             |
 | `source`                                  | `handout source q3-report --out report.md`                      | the source file                                                                                           |
@@ -139,7 +139,7 @@ Each workspace keeps a short, editable list of suggested labels. Before you labe
 4. When two or more documents share a project, client or period, **suggest a collection** (`handout collections create` and `collections add`) instead of a label, and ask before creating it. A collection can hold documents from any of the user's workspaces: name one from another workspace as `<workspace>/<slug>` (`handout collections add onboarding other-workspace/handbook`). `handout list --collection <slug>` lists what is in one, and `handout get <slug>` shows the collections a document is in. Never label a document with its collection's name.
 5. A `suggested` or `other` entry may carry `matchesCollection: { slug, name }`: every document with that label is exactly the members of that collection, so the label stores the same fact twice. **Suggest the collection to the user** ("Every document labelled `q3` is already in the Q3 pack collection; use the collection instead?") and do not apply that label to new documents. It is a suggestion only: never remove the label, add or remove collection members, or delete anything because of it unless the user says to.
 
-Edit the suggested list only when the user asks (or in guided setup): `handout labels add <label>…`, `labels remove <label>…`, `labels reorder <label>…` (every suggested label, once) and `labels seed` (the starter set). They print the new list (`--json`: `suggestedLabels`, `added`, `removed`) and never touch a document's own labels.
+Edit the suggested list only when the user asks (or in guided setup): `handout labels add <label>…`, `labels remove <label>…` and `labels seed` (the starter set). They print the new list (`--json`: `suggestedLabels`, `added`, `removed`) and never touch a document's own labels.
 
 The user's account `defaultLabels` setting is separate: it stamps labels on every publish, and you never change it unless asked.
 
@@ -279,6 +279,8 @@ On `fill`, `stroke` and `marker-*` a `url()` is kept only when it points into th
 **Rules of thumb**: interactivity is CSS-only. Tabs and accordions use `:checked`, never `:target`. `<details>` and `<summary>` work. Inline SVG shapes render. Images must be `https://` or `data:`; remote images load on `private`, `password` and `open` documents but are blocked by default on `people` documents unless you publish with `--allow-external-images` or inline them as `data:`.
 
 **Layout constraints** (the reader grows the frame to the document height and never scrolls it internally): never use `vh`, `dvh` or `svh` for height; no `position: sticky` or `position: fixed`; no `:target`-driven interactivity. Headings `h1` to `h3` feed the reader's Contents menu.
+
+**Width and theme**: the reader gives an HTML document its full width, so lay it out for any width, with your own `max-width` if lines would run too long. Support both themes: write light styles, then dark ones in `@media (prefers-color-scheme: dark)`, and put the page background on `body`. The reader applies its light/dark switch to those rules and, in the dark theme, puts such a document on a dark canvas; it always prints with the light rules. A document written for one theme shows that theme in both. Avoid fixed heights and inner scroll areas (`height: 100%` on `html` or `body`, `overflow: auto` on a tall block): the reader shows the whole document as one page.
 
 **Grep-before-publish checklist.** Any hit must be reworked, or the document published `--interactive`:
 
