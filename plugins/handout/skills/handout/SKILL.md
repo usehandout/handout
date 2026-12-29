@@ -106,7 +106,7 @@ Every command takes the global flags `--workspace/-w`, `--host`, `--json`, `--qu
 | `labels`                                  | `handout labels --json`                                         | suggested labels with usage counts; `add`, `remove`, `seed` edit the list                                 |
 | `get`                                     | `handout get q3-report`                                         | a key/value block                                                                                         |
 | `search`                                  | `handout search "quarterly"`                                    | slug, where it matched, title                                                                             |
-| `source`                                  | `handout source q3-report --out report.md`                      | the source file                                                                                           |
+| `source`                                  | `handout source q3-report --out report.md`                      | the source file; a bare `--out` never replaces a file                                                     |
 | `open`                                    | `handout open q3-report`                                        | the URL (no network call)                                                                                 |
 | `read`                                    | `handout read <ref>`                                            | the rendered body or the file bytes                                                                       |
 | `collections`                             | `handout collections list`                                      | `list`, `create`, `get`, `update`, `rename`, `delete`, `add`, `remove`, `reorder`, `activity`, `audit`    |
@@ -159,8 +159,9 @@ The user's account `defaultLabels` setting is separate: it stamps labels on ever
 9. Remember the slug for the rest of the conversation. Later edits are `handout update <slug> <file>` (same link, new version), never a second `publish`, which mints a second link. `handout upsert <file> --slug <slug>` creates or updates in one call when you already know the slug.
    Every update carries a change note by default: `--diff-summary "<one line on what changed>"`, written for the readers ("Added the Q4 numbers and fixed the totals table."), not as a commit message. Readers who come back see it as "What's new in v{n}", followers get it in their update email, and it is listed in the version history. Keep it to one sentence (it shows up to 280 characters; 500 is the hard limit), never paste the document or anything secret into it, and leave it out only when the user asks.
 10. On `402 plan_limit`, tell the user which limit was reached by name. The live-document limit counts the person's documents across all their workspaces (`handout usage` shows it). When the message says the limit is the document owner's, say so and that only the owner can change it. Tell the user it is a limit on the account and that the Handout team can raise it. Do not retry on another audience or with a smaller file unless the user asks.
+11. On `422 render_limit`, nothing was published: the document takes too much time or memory to display, usually because of very deep nesting or very large tables. Say so, and offer to simplify the file or to split it. Change the user's file only when they agree, then publish the new file. Publishing the same file again gets the same refusal. When you published several files, the error starts with the name of the refused one: the files before it are published, the files after it are not.
 
-For retry safety without `upsert`, generate one UUID per logical publish and pass it as `--idempotency-key` on every retry. `--dry-run` shows what would be published without sending anything.
+For retry safety without `upsert`, generate one UUID per logical publish and pass it as `--idempotency-key` on every retry. A key reused with a different file, document or option is refused (`conflict`). `--dry-run` shows what would be published without sending anything.
 
 ## Search Handout first before re-deriving
 
@@ -183,11 +184,13 @@ Before writing a document from scratch, before answering "where is the ...", and
 | `open`       | Anyone with the link | anyone with the link                      |
 
 - `--people` takes email addresses and whole domains (`@contoso.example`), repeatable or comma-separated, at most 200 entries; it implies `--exposure people`. `--invite <email>` (at most 25) also emails the people a link.
-- `--password <secret>` is 4 to 128 characters and implies `--exposure password`. Prefer `--password -` or the `HANDOUT_DOCUMENT_PASSWORD` variable over a literal argument.
+- `--password <secret>` sets a password of 8 to 128 characters and implies `--exposure password`. A password already set keeps working, however short. Prefer `--password -` or the `HANDOUT_DOCUMENT_PASSWORD` variable over a literal argument.
 - Link controls: `--expires <when>` (a date, or a duration such as `7d`, `24h`, `30m`), `--max-views <n>`, `--one-time`, and `--revoke` / `--restore` on `manage`.
 - Labels: `--label <name>`, repeatable, at most 10 per document, 1 to 24 characters each. A label says what kind of document it is; pick from `handout labels --json`.
 - Listing: new documents are unlisted (kept off the publisher's public page). Pass `--no-unlisted` ("show on my public page") only when the user asks for that.
 - Other switches: `--unlisted`, `--notify-on-view`, `--request-ack` (not with `--exposure password` or `open`: only signed-in readers of a private or people document can acknowledge), `--allow-source-download`, `--allow-external-images`, and for PDFs `--view-only` and `--watermark`.
+
+Widen who can open a document or collection only when the user asks you to.
 
 On `update`, access flags are refused: a new version keeps the document's audience. Change the audience with `handout manage`.
 
@@ -204,9 +207,9 @@ On `update`, access flags are refused: a new version keeps the document's audien
 
 A collection is a named, ordered set of documents with its own link and audience. Create one when the user wants several documents under one link: `handout collections create --name "Onboarding" --slug onboarding --items welcome,handbook --exposure people --people @acme.com`. Choose its link as for a document (step 5 of Publish what you just generated): a short, readable `--slug` for a `private` or `people` collection, no `--slug` for an `open` or `password` one. A collection created without `--exposure` is `private`, whatever the account default. Edit the membership with `collections add <slug> <doc-slug>...`, `remove`, and `reorder` (which must list every item exactly once). `--collection <slug>` on `publish` or `upsert` appends the new documents to a collection after publishing; a failure there is a warning and does not change the exit code.
 
-## Seeing who read it
+## Seeing how it was read
 
-`handout activity <slug>` shows total, unique, anonymous and password views, the last 30 days, the viewers, who on a people list has not opened it yet, and who acknowledged it. `handout acks <slug>` lists acknowledgments, and `handout audit <slug>` the history of changes. If the full report is not available on the account, `handout list` still shows the view count.
+`handout activity <slug>` shows total, unique, anonymous and password views, the last 30 days, how many of the people on a people list have opened it, and who acknowledged it. Opens carry no names, only acknowledgments do, so it can't say who has or hasn't opened it. `activity --json` leaves the opened count out: read `invitedCount` and `invitedOpenedCount` from `handout list --all --json`. The count sees only opens from the last 90 days that are among the document's newest 1,000 views, and an invited person who is a member of the workspace is never counted as having opened it. `handout acks <slug>` lists acknowledgments, and `handout audit <slug>` the history of changes. If the full report is not available on the account, `handout list` still shows the view count.
 
 ## --json guidance
 
@@ -218,7 +221,7 @@ Pass `--json` whenever you will parse the output, and never scrape the text outp
 - `purge`: `{"slug","purged":true}`; `collections delete`: `{"slug","deleted":true}`; `use`: `{"defaultWorkspace":"<handle>"}`;
 - `activity`: the activity record alone; everything else: the API response unchanged.
 
-Errors under `--json` are one JSON line on stderr (optionally preceded by one `{"warning":"<message>"}` line): `{"error":{"code":"<code>","message":"<message>","status"?:<http>,"details"?:{...},"requestId"?:"<id>"}}`. `code` is the API error code (`plan_limit`, `slug_taken`, ...) or one of `usage`, `file`, `config`, `auth`, `network`, `response_shape`, `cancelled`, `version_unsupported`. Exit codes: 0 success, 1 failure, 2 not signed in, 3 CLI too old. Commands with no `--json`: `login`, `logout`, `source`, `versions source`, `read`, `open`, `help`.
+Errors under `--json` are one JSON line on stderr (optionally preceded by one `{"warning":"<message>"}` line): `{"error":{"code":"<code>","message":"<message>","status"?:<http>,"details"?:{...},"requestId"?:"<id>"}}`. `code` is the API error code (`plan_limit`, `slug_taken`, ...) or one of `usage`, `file`, `config`, `auth`, `network`, `response_shape`, `cancelled`, `version_unsupported`. When several files were given and one fails, the error also has `file`, the path that failed; files published before it are printed on stdout as usual. Exit codes: 0 success, 1 failure, 2 not signed in, 3 CLI too old. Commands with no `--json`: `login`, `logout`, `source`, `versions source`, `read`, `open`, `help`.
 
 stdout carries only the result; every notice, summary line and warning goes to stderr.
 
@@ -236,9 +239,14 @@ stdout carries only the result; every notice, summary line and warning goes to s
 | `slug_taken`                                | Pick another `--slug`, or if it is the same document use `update` / `upsert`.                                                                                                                      |
 | `version_mismatch`                          | Re-read with `handout get --json`, re-apply the edit, retry once with the new `--expected-version`.                                                                                                |
 | `validation_failed` / `bad_request`         | The message names the field; fix the flag. Do not retry blindly.                                                                                                                                   |
+| `render_limit` on a publish                 | Nothing was stored, and an existing link keeps its version. Do not retry the same file. Tell the user, and offer to simplify it (less nesting, shorter tables) or split it.                        |
+| `render_limit` on a read                    | Handout can't display this document. Tell the user; do not retry. When the message names `handout source`, that command still gets the original file.                                              |
+| `rate_limited`, "Still being prepared"      | The server is busy with other documents. Wait 10 seconds and read again, at most 3 times.                                                                                                          |
+| `rate_limited`, "of uploads in 24 hours"    | The account reached its daily upload limit. Do not retry. Tell the user the limit and when it resets, as the message says.                                                                         |
 | `rate_limited`                              | Wait at least 60 seconds. Do not loop; tell the user if it persists.                                                                                                                               |
 | `gone` / `password_required` on a read      | The link is off or needs a password; ask the user.                                                                                                                                                 |
 | `network` / a timeout                       | The CLI already retried. Before rerunning publish, update or upsert, check `handout list` or rerun with the `--idempotency-key` it printed.                                                        |
+| `conflict`, "still being processed"         | The first try is still running, or it was cut off. Wait 5 minutes, then check `handout list` or rerun with the same `--idempotency-key`.                                                           |
 | `response_shape`                            | The CLI is stale; run `npm install -g @usehandout/cli@latest`.                                                                                                                                     |
 
 ## Authoring HTML for the Handout reader
@@ -274,18 +282,20 @@ On `fill`, `stroke` and `marker-*` a `url()` is kept only when it points into th
 
 **Stripped attributes**: every `on*` event handler (`onclick`, `onload`, ...), `tabindex`, `hidden`, `contenteditable`, and `open` on `details` (a `details` always renders collapsed). An `input` of any type other than `radio` or `checkbox` loses its `type`; do not use one.
 
-**What a `<style>` block can and cannot do**: its rules apply as written, but any declaration that fetches something is neutralised (`url(...)`, `image-set(...)`, `@import`). Custom web fonts (`@font-face` with `url()`) and CSS background images therefore do not load. Use a system font stack, and put images in `<img>`.
+**What a `<style>` block can and cannot do**: its rules apply as written, but any declaration that fetches something is neutralised (`url(...)`, `image-set(...)`, `@import`). Custom web fonts (`@font-face` with `url()`) and CSS background images therefore do not load. Put images in `<img>`. For type, use a system font stack or Handout's typefaces (next paragraph).
+
+**Handout's typefaces**: name `"Handout Sans"` (Schibsted Grotesk, weights 400 to 900) or `"Handout Mono"` (IBM Plex Mono, weights 400, 500 and 600) in `font-family`, and the reader supplies the font on screen and in print. Add no `<link>` and no `@font-face`. End every list with system fonts: `font-family: "Handout Sans", system-ui, sans-serif` and `font-family: "Handout Mono", ui-monospace, monospace`. The system font shows for scripts other than Latin and in a downloaded copy. Use them when the user asks for Handout's look; otherwise keep the user's own style.
 
 **Rules of thumb**: interactivity is CSS-only. Tabs and accordions use `:checked`, never `:target`. `<details>` and `<summary>` work. Inline SVG shapes render. Images must be `https://` or `data:`; remote images load on `private`, `password` and `open` documents but are blocked by default on `people` documents unless you publish with `--allow-external-images` or inline them as `data:`.
 
-**Layout constraints** (the reader grows the frame to the document height and never scrolls it internally): never use `vh`, `dvh` or `svh` for height; no `position: sticky` or `position: fixed`; no `:target`-driven interactivity. Headings `h1` to `h3` feed the reader's Contents menu.
+**Layout constraints** (the reader grows the frame to the document height and never scrolls it internally): never use `vh`, `dvh` or `svh` for height; no `position: sticky` or `position: fixed`; no `:target`-driven interactivity. Headings `h1` to `h3` feed the reader's Contents menu. A link to `#id` scrolls to the element with that id.
 
 **Width and theme**: the reader gives an HTML document its full width, so lay it out for any width, with your own `max-width` if lines would run too long. Support both themes: write light styles, then dark ones in `@media (prefers-color-scheme: dark)`, and put the page background on `body`. The reader applies its light/dark switch to those rules and, in the dark theme, puts such a document on a dark canvas; it always prints with the light rules. A document written for one theme shows that theme in both. Avoid fixed heights and inner scroll areas (`height: 100%` on `html` or `body`, `overflow: auto` on a tall block): the reader shows the whole document as one page.
 
 **Grep-before-publish checklist.** Any hit must be reworked, or the document published `--interactive`:
 
 ```
-grep -Eno '<script|<iframe|<button|<textarea|<select|<form|<object|<embed|<video|<audio|<canvas|<link |<foreignObject|<use |on[a-z]+=|javascript:|href="#|[0-9]vh|position:\s*sticky|position:\s*fixed' your-file.html
+grep -Eno '<script|<iframe|<button|<textarea|<select|<form|<object|<embed|<video|<audio|<canvas|<link |<foreignObject|<use |(^|\s)on[a-z]+=|javascript:|[0-9]vh|position:\s*sticky|position:\s*fixed' your-file.html
 ```
 
 The `warnings` in the publish response are the server's view of the same rules; the checklist is the cheap pre-flight.
@@ -295,6 +305,8 @@ The `warnings` in the publish response are the server's view of the same rules; 
 `--interactive` (HTML only) serves the document with its scripts intact on an isolated content origin, inside a frame with `sandbox="allow-scripts allow-popups allow-forms"`. The frame never gets `allow-same-origin`, so the page cannot read Handout's cookies or storage. Sanitized (non-interactive) documents are the mirror image: a frame with `sandbox="allow-popups allow-same-origin allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"`, no scripts, and a script-less content security policy.
 
 An interactive page may only talk to the origins you allow with `--connect-src <https-origin>` (repeatable, at most 8, each a bare `https://host[:port]` with no path); with none, it cannot make network requests. Some accounts can use `--interactive` only on `private` documents; wider audiences also need a verified email address (`402 plan_limit` or `403 email_unverified` otherwise). Tell the user that visitors run the author's code in their browser, in the sandbox above, before you publish an interactive document to a wide audience.
+
+Handout's typefaces work here too. A script that measures or draws text with them must first wait for the page's `load` event, then for `document.fonts.load('16px "Handout Sans"')`.
 
 ## Examples
 

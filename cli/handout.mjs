@@ -19838,7 +19838,7 @@ function normalizeSuggestedLabels(labels) {
     }
     return result2;
 }
-var PASSWORD_MIN_LENGTH = 4;
+var PASSWORD_MIN_LENGTH = 8;
 var PASSWORD_MAX_LENGTH = 128;
 var TITLE_MAX_LENGTH = 512;
 var SLUG_MIN_LENGTH = 3;
@@ -19926,6 +19926,7 @@ var DocumentRecord = external_exports.object({
     searchText: external_exports.string().optional(),
     commentsEnabled: external_exports.boolean().optional(),
     commentCount: external_exports.number().int().nonnegative().optional(),
+    latestCommentAt: external_exports.string().optional(),
     ackCount: external_exports.number().int().nonnegative().optional(),
     allowSourceDownload: external_exports.boolean().optional(),
     originalFilename: external_exports.string().optional(),
@@ -19969,6 +19970,13 @@ var ViewEvent = external_exports.object({
     viewerType: ViewerType,
     viewerUid: external_exports.string().optional(),
     viewerEmailHash: external_exports.string().optional(),
+    version: external_exports.number().int().min(1),
+    expireAt: external_exports.string()
+});
+var DownloadEvent = external_exports.object({
+    id: Ulid,
+    documentId: Ulid,
+    downloadedAt: external_exports.string(),
     version: external_exports.number().int().min(1),
     expireAt: external_exports.string()
 });
@@ -20063,6 +20071,7 @@ var PreferencesRecord = external_exports.object({
     onboardedWorkspaceIds: external_exports.array(Ulid).optional(),
     onboardingStep: external_exports.number().int().min(0).max(ONBOARDING_LAST_STEP).optional(),
     cliConnectedAt: external_exports.string().optional(),
+    ageAskedAt: external_exports.string().optional(),
     ageConfirmedAt: external_exports.string().optional(),
     plusConfirmationSentFor: external_exports.string().optional(),
     plusConfirmationRejectedFor: external_exports.string().optional(),
@@ -20360,7 +20369,8 @@ var WorkspaceRecord = external_exports.object({
     createdBy: external_exports.string(),
     createdAt: external_exports.string(),
     updatedAt: external_exports.string(),
-    deletedAt: external_exports.string().optional()
+    deletedAt: external_exports.string().optional(),
+    offlineWithAccountUntil: external_exports.string().optional()
 });
 var HandleGuard = external_exports.object({ workspaceId: Ulid });
 var COLLECTION_NAME_MAX_LENGTH = 80;
@@ -20447,12 +20457,14 @@ var ErrorCode = external_exports.enum([
     "gone",
     "payload_too_large",
     "unsupported_media_type",
+    "render_limit",
     "rate_limited",
     "internal",
     "unavailable",
     "maintenance"
 ]);
 var GoneReason = external_exports.enum(["revoked", "expired", "view_cap", "takedown", "unpublished"]);
+var RENDER_BUSY_REASON = "render_busy";
 var ValidationIssue = external_exports.object({
     path: external_exports.array(external_exports.union([external_exports.string(), external_exports.number()])),
     message: external_exports.string(),
@@ -20472,7 +20484,10 @@ function isErrorEnvelope(value) {
 var MaxViews = external_exports.number().int().positive();
 var MAX_INVITE_RECIPIENTS = 25;
 var MAX_INVITE_RECIPIENTS_MESSAGE = "An invite can address at most 25 recipients.";
-var DocumentPassword = external_exports.string().min(4, "Password must be at least 4 characters.").max(128, "Password must be at most 128 characters.");
+var DocumentPassword = external_exports.string().min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`).max(PASSWORD_MAX_LENGTH, `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`);
+function newPasswordProblem(password) {
+    return DocumentPassword.safeParse(password).error?.issues[0]?.message;
+}
 var Pagination = external_exports.object({
     cursor: external_exports.string().optional(),
     limit: external_exports.coerce.number().int().min(1).max(200).optional()
@@ -20930,6 +20945,7 @@ var DocumentActivityResponse = external_exports.object({
     id: Ulid,
     slug: external_exports.string(),
     totalViews: external_exports.number().int().nonnegative(),
+    scannedViews: external_exports.number().int().positive().optional(),
     anonymousViews: external_exports.number().int().nonnegative(),
     passwordViews: external_exports.number().int().nonnegative(),
     viewers: external_exports.array(DocumentViewerSummary),
@@ -20950,6 +20966,7 @@ var CollectionActivityResponse = external_exports.object({
     id: Ulid,
     slug: external_exports.string(),
     collectionViews: external_exports.number().int().nonnegative(),
+    scannedViews: external_exports.number().int().positive().optional(),
     daily: external_exports.array(DailyViews),
     items: external_exports.array(CollectionActivityItem)
 });
@@ -21164,6 +21181,7 @@ var DocumentProvenance = external_exports.object({
     publishedAt: external_exports.string(),
     updatedAt: external_exports.string(),
     appearsIn: external_exports.array(ProvenanceCollection),
+    appearsInMore: external_exports.boolean().optional(),
     approved: external_exports.object({ by: external_exports.string(), at: external_exports.string() }).optional()
 });
 var PublicMetaResponse = external_exports.object({
@@ -21235,7 +21253,7 @@ var PublicContentResponse = external_exports.object({
         }
     }
     else {
-        if (value.html === void 0) {
+        if (value.html === void 0 && value.interactive !== true) {
             ctx.addIssue({ code: "custom", message: "A text body carries html.", path: ["html"] });
         }
         if (hasData || hasDataUrl) {
@@ -21278,7 +21296,7 @@ var PublicWorkspaceCollectionItem = external_exports.object({
     name: external_exports.string(),
     url: external_exports.string(),
     description: external_exports.string().optional(),
-    itemCount: external_exports.number().int().nonnegative(),
+    itemCount: external_exports.number().int().nonnegative().optional(),
     updatedAt: external_exports.string()
 });
 var PublicWorkspaceResponse = external_exports.object({
@@ -21289,6 +21307,7 @@ var PublicWorkspaceResponse = external_exports.object({
     documents: external_exports.array(PublicWorkspaceDocumentItem),
     collections: external_exports.array(PublicWorkspaceCollectionItem)
 });
+var BROWSE_RESULT_LIMIT = 200;
 var CatalogDocumentItem = external_exports.object({
     id: Ulid,
     handle: external_exports.string(),
@@ -21501,7 +21520,15 @@ var DeleteAccountResponse = external_exports.object({
     purgeAt: external_exports.string()
 });
 var AgeConfirmationRequest = external_exports.object({ thirteenOrOlder: external_exports.boolean() });
-var AgeConfirmationDeclinedResponse = external_exports.object({ deleted: external_exports.literal(true) });
+var ReaderAgeConfirmedResponse = external_exports.object({ confirmed: external_exports.literal(true) });
+var AgeQuestionResponse = external_exports.object({
+    answered: external_exports.boolean(),
+    purgeAt: external_exports.string().optional()
+});
+var AgeConfirmationDeclinedResponse = external_exports.discriminatedUnion("deleted", [
+    external_exports.object({ deleted: external_exports.literal(true) }),
+    external_exports.object({ deleted: external_exports.literal(false), purgeAt: external_exports.string() })
+]);
 var SignOutEverywhereResponse = external_exports.object({ revokedAt: external_exports.string() });
 var SESSION_REVOKED_REASON = "session_revoked";
 var CLI_CODE_TTL_SECONDS = 300;
@@ -21718,7 +21745,7 @@ var HealthResponse = external_exports.object({ status: external_exports.literal(
 var ReadinessCheck = external_exports.enum(["ok", "error"]);
 var ReadinessResponse = external_exports.object({
     status: external_exports.enum(["ok", "error", "draining"]),
-    checks: external_exports.record(external_exports.enum(["firestore", "bucket", "auth"]), ReadinessCheck)
+    checks: external_exports.record(external_exports.enum(["firestore", "bucket", "auth", "render"]), ReadinessCheck)
 });
 var UnsubscribeResponse = external_exports.object({
     status: external_exports.enum(["unsubscribed", "already", "invalid"])
@@ -21773,6 +21800,7 @@ var CliError = class extends Error {
     code;
     details;
     partial;
+    file;
     constructor(message, options = {}) {
         super(message, options.cause === void 0 ? void 0 : { cause: options.cause });
         this.name = "CliError";
@@ -22126,7 +22154,10 @@ async function expandPublishTargets(inputPaths, fs = nodePublishFs) {
             isDir = (await fs.stat(path)).isDirectory();
         }
         catch (err) {
-            throw fileError(`Cannot read file: ${path}`, err);
+            const failed = fileError(`Cannot read file: ${path}`, err);
+            if (inputPaths.length > 1)
+                failed.file = path;
+            throw failed;
         }
         if (!isDir) {
             out.push(path);
@@ -22137,7 +22168,10 @@ async function expandPublishTargets(inputPaths, fs = nodePublishFs) {
             names = await fs.readdir(path);
         }
         catch (err) {
-            throw fileError(`Cannot read file: ${path}`, err);
+            const failed = fileError(`Cannot read file: ${path}`, err);
+            if (inputPaths.length > 1)
+                failed.file = path;
+            throw failed;
         }
         if (names.some(isWordFilename))
             sawWord = true;
@@ -22207,6 +22241,17 @@ var SPACE_OR_CONTROL = /[\s\u0000-\u001f\u007f-\u009f]+/g;
 function oneLine(text) {
     return text.replace(SPACE_OR_CONTROL, " ").trim();
 }
+function htmlTitleText(body) {
+    const open2 = body.search(/<title/i);
+    if (open2 === -1)
+        return void 0;
+    const openEnd = body.indexOf(">", open2);
+    if (openEnd === -1)
+        return void 0;
+    const rest = body.slice(openEnd + 1);
+    const close = rest.search(/<\/title>/i);
+    return close === -1 ? void 0 : rest.slice(0, close);
+}
 function humanizeBasename(path) {
     const ext = extname(path);
     const base = basename(path, ext);
@@ -22220,9 +22265,9 @@ function deriveTitle(explicit, type, body, path) {
     if (trimmed !== "")
         return trimmed.slice(0, TITLE_MAX);
     if (type === "html") {
-        const match = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(body);
-        if (match?.[1] !== void 0) {
-            const text = oneLine(decodeEntities(match[1]));
+        const raw = htmlTitleText(body);
+        if (raw !== void 0) {
+            const text = oneLine(decodeEntities(raw));
             if (text !== "")
                 return text.slice(0, TITLE_MAX);
         }
@@ -22263,7 +22308,7 @@ function packageVersion(read = () => readFileSync(PACKAGE_JSON, "utf8")) {
 function bundledVersion() {
     if (cachedVersion !== void 0)
         return cachedVersion;
-    cachedVersion = "1.12.0".length > 0 ? "1.12.0" : packageVersion();
+    cachedVersion = "1.13.0".length > 0 ? "1.13.0" : packageVersion();
     return cachedVersion;
 }
 var UPDATE_HINT = `update it with: ${CLI_UPGRADE_COMMAND}`;
@@ -22957,14 +23002,19 @@ async function resolvePasswordInput(value, deps, options = {}) {
     return fromEnv !== void 0 && fromEnv !== "" ? fromEnv : void 0;
 }
 function validatePassword(secret) {
-    if (secret.length < PASSWORD_MIN_LENGTH || secret.length > PASSWORD_MAX_LENGTH) {
+    if (newPasswordProblem(secret) !== void 0) {
         throw usageError(`--password must be ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters.`);
     }
     return secret;
 }
 async function parsePassword(value, deps, options = {}) {
     const secret = await resolvePasswordInput(value, deps, options);
-    return secret === void 0 ? void 0 : validatePassword(secret);
+    if (secret === void 0)
+        return void 0;
+    if (secret.length === 0 || [...secret].length > PASSWORD_MAX_LENGTH) {
+        throw usageError(`--password must be 1-${PASSWORD_MAX_LENGTH} characters.`);
+    }
+    return secret;
 }
 function parseTitle(value) {
     const title = value.trim();
@@ -23064,7 +23114,7 @@ var FRESH_FLAGS = [
     ],
     [
         "--password <secret>",
-        "Shared password, 4-128 characters ('-' reads stdin; implies --exposure password)"
+        `Shared password, ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters ('-' reads stdin; implies --exposure password)`
     ],
     ["--expires <when>", "Expiry: date/time or a duration like 7d, 24h, 30m"],
     ["--max-views <n> | --one-time", "Cap on opens"],
@@ -23319,8 +23369,9 @@ async function parsePublishArgs(command, argv, deps) {
     if (fresh && secret !== void 0 && statedRung !== void 0 && statedRung !== "password") {
         throw usageError(`--password cannot be combined with --exposure ${statedRung}: only the Password audience carries a shared password. Use --exposure password.`);
     }
-    if (secret !== void 0 && (secret.length < PASSWORD_MIN_LENGTH || secret.length > PASSWORD_MAX_LENGTH)) {
-        throw usageError("--password must be 4-128 characters.");
+    if (secret !== void 0 && newPasswordProblem(secret) !== void 0) {
+        const rule = `--password must be ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters.`;
+        throw usageError(command === "upsert" ? `${rule} To publish a new version of an existing document, give no password: the one it has keeps working.` : rule);
     }
     if (command === "publish" && statedRung === "password" && secret === void 0) {
         throw usageError("--exposure password needs --password <secret>: without one the link would open for anyone who has it. Use --exposure open for a link with no password.");
@@ -23990,6 +24041,7 @@ function resetShapeMismatch() {
     noted = void 0;
 }
 var TIMEOUT_MS = { default: 30000, publish: 120000, signed: 120000 };
+var PUBLISHING_PATH = /\/documents(\/[^/]+\/(versions(\/[^/]+\/restore)?|proposals\/[^/]+\/approve))?$/;
 var RETRY_DELAYS_MS = [500, 1500];
 var RETRYABLE_STATUSES = new Set([502, 503, 504]);
 var enc = encodeURIComponent;
@@ -24032,6 +24084,14 @@ function planLimitMessage(message, details) {
         lines.push("  This limit comes from the document owner's account; only the owner can change it.");
     }
     return lines.join("\n");
+}
+function renderLimitMessage(server, details, context) {
+    if (context.operation === "publish") {
+        return `Not published (422): ${server} Nothing was stored, and an existing link keeps its version.`;
+    }
+    const downloadable = typeof details === "object" && details !== null && details["sourceDownloadAvailable"] === true;
+    const source = downloadable ? ` Get the original file with: handout source ${context.slug ?? "<slug>"}` : "";
+    return `Can't be displayed (422): ${server}${source}`;
 }
 function detailNumber(details, key) {
     if (typeof details !== "object" || details === null)
@@ -24140,7 +24200,14 @@ function apiError(status, body, context, extra = {}) {
             case "payload_too_large":
                 message = "Document too large (413 Payload Too Large): the request exceeds the Handout upload limit.";
                 break;
+            case "render_limit":
+                message = renderLimitMessage(server, details, context);
+                break;
             case "rate_limited":
+                if (detailString(details, "reason") === RENDER_BUSY_REASON) {
+                    message = "Still being prepared (429): Handout is busy with other documents. Read it again in a few seconds.";
+                    break;
+                }
                 message = `Rate limited (429 Too Many Requests): ${server} Wait and retry.`;
                 break;
             default:
@@ -24227,7 +24294,7 @@ function createClient(options) {
         if (spec.password !== void 0) {
             headers["X-Document-Password"] = Buffer.from(spec.password, "utf8").toString("base64url");
         }
-        const timeoutMs = spec.timeoutMs ?? (spec.method === "POST" && /\/documents(\/[^/]+\/versions)?$/.test(spec.path) ? TIMEOUT_MS.publish : TIMEOUT_MS.default);
+        const timeoutMs = spec.timeoutMs ?? (spec.method === "POST" && PUBLISHING_PATH.test(spec.path) ? TIMEOUT_MS.publish : TIMEOUT_MS.default);
         const url2 = `${apiBase}${spec.path}${buildQuery(spec.query)}`;
         const keyedWrite = spec.method !== "GET" && spec.idempotencyKey !== void 0;
         const retryable = spec.method === "GET" || keyedWrite;
@@ -24459,7 +24526,7 @@ function createClient(options) {
             path: `${W(handle)}/documents`,
             body,
             schema: CreateDocumentResponse,
-            context: ws(handle),
+            context: { ...ws(handle), operation: "publish" },
             ...idem(extras)
         }),
         listDocuments: (handle, query) => call({
@@ -24500,7 +24567,7 @@ function createClient(options) {
             path: doc(handle, slug, "/versions"),
             body,
             schema: PublishVersionResponse,
-            context: ws(handle, slug),
+            context: { ...ws(handle, slug), operation: "publish" },
             ...idem(extras)
         }),
         listVersions: (handle, slug) => call({
@@ -24526,7 +24593,7 @@ function createClient(options) {
             method: "POST",
             path: doc(handle, slug, `/versions/${version2}/restore`),
             schema: RestoreVersionResponse,
-            context: ws(handle, slug, "version")
+            context: { ...ws(handle, slug, "version"), operation: "publish" }
         }),
         renameDocument: (handle, slug, body) => call({
             method: "POST",
@@ -24681,7 +24748,7 @@ function createClient(options) {
             method: "POST",
             path: doc(handle, slug, `/proposals/${enc(id)}/approve`),
             schema: ApproveProposalResponse,
-            context: ws(handle, slug, "proposal")
+            context: { ...ws(handle, slug, "proposal"), operation: "publish" }
         }),
         rejectProposal: (handle, slug, id) => call({
             method: "POST",
@@ -25065,9 +25132,7 @@ async function parseCreateArgs(argv, ctx) {
         fromEnv: exposure === "password"
     });
     if (secret !== void 0) {
-        if (secret.length < PASSWORD_MIN_LENGTH || secret.length > PASSWORD_MAX_LENGTH) {
-            throw usageError(`--password must be ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters.`);
-        }
+        validatePassword(secret);
         if (exposure !== void 0 && exposure !== "password") {
             throw usageError(`--password cannot be combined with --exposure ${exposure}: only the Password audience carries a shared password. Use --exposure password.`);
         }
@@ -25166,9 +25231,8 @@ async function parseUpdateArgs(argv, ctx) {
     const secret = await resolvePasswordInput(passwordFlag, ctx.passwordDeps, {
         fromEnv: exposure === "password" && !noPassword
     });
-    if (secret !== void 0 && (secret.length < PASSWORD_MIN_LENGTH || secret.length > PASSWORD_MAX_LENGTH)) {
-        throw usageError(`--password must be ${PASSWORD_MIN_LENGTH}-${PASSWORD_MAX_LENGTH} characters.`);
-    }
+    if (secret !== void 0)
+        validatePassword(secret);
     if (secret !== void 0 && exposure !== void 0 && exposure !== "password") {
         throw usageError(`--password cannot be combined with --exposure ${exposure}: only the Password audience carries a shared password. Use --exposure password.`);
     }
@@ -25500,12 +25564,11 @@ async function runDelete(ctx) {
     return result("collections-delete", { slug: target.slug });
 }
 function formatCollectionActivity(activity) {
-    const lines = [`${activity.slug}: ${activity.collectionViews} collection views (30 days)`];
-    if (activity.items.length === 0)
-        lines.push("No items.");
+    const lines = [`${activity.slug}: ${activity.collectionViews} collection views (90 days)`];
+    lines.push(activity.items.length === 0 ? "No items." : "Item views, last 30 days:");
     for (const item of activity.items)
         lines.push(`  ${item.views30d}  ${item.title}`);
-    lines.push("Last 30 days:");
+    lines.push(activity.scannedViews === void 0 ? "Last 30 days:" : `Last 30 days, from the latest ${activity.scannedViews.toLocaleString("en-US")} views:`);
     const days = activity.daily.filter((day) => day.views > 0);
     if (days.length === 0)
         lines.push("  (no views in the last 30 days)");
@@ -25639,6 +25702,14 @@ function buildVersionRequest(options, target, title) {
         throw rejected(parsed.error.issues);
     return parsed.data;
 }
+function namingFile(err, file2, files) {
+    if (files > 1 && err instanceof Error) {
+        if (!err.message.includes(file2))
+            err.message = `${file2}: ${err.message}`;
+        Object.assign(err, { file: file2 });
+    }
+    return err;
+}
 async function readTargets(options, fs = nodePublishFs) {
     const files = await expandPublishTargets(options.paths, fs);
     if (options.command !== "publish" && files.length > 1) {
@@ -25646,11 +25717,16 @@ async function readTargets(options, fs = nodePublishFs) {
     }
     const targets = [];
     for (const file2 of files) {
-        assertNotWordDocument(file2);
-        const contentType = options.contentType ?? inferContentType(file2);
-        const { content, sizeBytes } = await readContent(file2, contentType, fs);
-        assertWithinUploadLimit(file2, sizeBytes, contentType);
-        targets.push({ file: file2, contentType, content, sizeBytes });
+        try {
+            assertNotWordDocument(file2);
+            const contentType = options.contentType ?? inferContentType(file2);
+            const { content, sizeBytes } = await readContent(file2, contentType, fs);
+            assertWithinUploadLimit(file2, sizeBytes, contentType);
+            targets.push({ file: file2, contentType, content, sizeBytes });
+        }
+        catch (err) {
+            throw namingFile(err, file2, files.length);
+        }
     }
     return targets;
 }
@@ -25877,14 +25953,19 @@ async function publishMany(ctx, command, deps = {}) {
     const targets = await readTargets(options, deps.fs);
     targets.forEach((target, index) => {
         const explicitTitle = index === 0 ? options.title : void 0;
-        if (command === "update") {
-            buildVersionRequest(options, target, explicitTitle);
-            return;
+        try {
+            if (command === "update") {
+                buildVersionRequest(options, target, explicitTitle);
+                return;
+            }
+            const title = deriveTitle(explicitTitle, target.contentType, target.content, target.file);
+            buildCreateRequest(options, target, title);
+            if (command === "upsert")
+                buildVersionRequest(options, target, explicitTitle);
         }
-        const title = deriveTitle(explicitTitle, target.contentType, target.content, target.file);
-        buildCreateRequest(options, target, title);
-        if (command === "upsert")
-            buildVersionRequest(options, target, explicitTitle);
+        catch (err) {
+            throw namingFile(err, target.file, targets.length);
+        }
     });
     let updateRef;
     if (command === "update")
@@ -25917,7 +25998,7 @@ async function publishMany(ctx, command, deps = {}) {
             if (options.idempotencyKey !== void 0 && mayHaveGoneThrough(err)) {
                 ctx.warn(`It may have gone through. Check with "handout list", or run the same command again with --idempotency-key ${options.idempotencyKey} to retry without publishing twice.`);
             }
-            throw err;
+            throw namingFile(err, target.file, targets.length);
         }
         const { outcome, kind } = done;
         items.push(outcome);
@@ -26101,9 +26182,8 @@ async function parseManageArgs(argv, deps) {
         if (fromEnv !== void 0 && fromEnv !== "")
             secret = fromEnv;
     }
-    if (secret !== void 0 && (secret.length < PASSWORD_MIN_LENGTH || secret.length > PASSWORD_MAX_LENGTH)) {
-        throw usageError("--password must be 4-128 characters.");
-    }
+    if (secret !== void 0)
+        validatePassword(secret);
     if (secret !== void 0 && rung !== void 0 && rung !== "password") {
         throw usageError(`--password cannot be combined with --exposure ${rung}: only the Password audience carries a shared password. Use --exposure password.`);
     }
@@ -26337,13 +26417,20 @@ function scanOut(argv) {
     }
     return { rest, out, given: given2 };
 }
-var nodeWriteFile = (path, bytes) => writeFile2(path, bytes);
+var nodeWriteFile = (path, bytes, flag) => writeFile2(path, bytes, flag === void 0 ? {} : { flag });
 async function writeOut(file2, fallbackName, bytes, writer = nodeWriteFile) {
     const target = file2 ?? (basename4(fallbackName.replaceAll("\\", "/")) || "download");
+    const chosenByPublisher = file2 === void 0;
+    if (chosenByPublisher && target.startsWith(".")) {
+        throw fileError(`Not saving ${target}: the publisher chose this name and it starts with a dot. Pass --out <file>.`);
+    }
     try {
-        await writer(target, bytes);
+        await writer(target, bytes, chosenByPublisher ? "wx" : void 0);
     }
     catch (err) {
+        if (chosenByPublisher && err.code === "EEXIST") {
+            throw fileError(`${target} already exists. Pass --out <file> to choose a name.`, err);
+        }
         throw fileError(`Cannot write file: ${target}`, err);
     }
     return target;
@@ -26399,7 +26486,7 @@ var USAGE = {
         synopsis: ["handout source <ref> [--out [<file>|-]] [--password <secret>]"],
         description: "Writes the original source file to stdout, or to a file with --out. Needs source download enabled.",
         flags: [
-            ["--out [<file>|-]", "Save to <file> (default: the original filename); '-' is stdout"],
+            ["--out [<file>|-]", "Save to <file>; without a name, never replaces a file; '-' is stdout"],
             ["--password <secret>", "Password for a password-protected document ('-' reads stdin)"]
         ],
         examples: ["handout source q3-report > q3.html", "handout source q3-report --out"]
@@ -26415,7 +26502,7 @@ var USAGE = {
         description: "Writes the document body as a reader sees it (sanitized HTML, or the file bytes).",
         flags: [
             ["--password <secret>", "Password for a password-protected document ('-' reads stdin)"],
-            ["--out [<file>|-]", "Save to <file>; '-' is stdout"]
+            ["--out [<file>|-]", "Save to <file>; without a name, never replaces a file; '-' is stdout"]
         ],
         examples: ["handout read q3-report", "handout read q3-report --out q3.html"]
     }),
@@ -26654,7 +26741,16 @@ function formatReaderDocument(meta3, host) {
 }
 registerOutput("doc-get", {
     json: (data) => data.response,
-    text: (data) => data.view === "owner" ? formatOwnerDocument(data.response) : formatReaderDocument(data.response, data.host)
+    text: (data) => data.view === "owner" ? formatOwnerDocument(data.response) : formatReaderDocument(data.response, data.host),
+    notes: (data, ctx) => {
+        if (ctx.json || data.view !== "reader")
+            return [];
+        const provenance = data.response.provenance;
+        if (provenance?.appearsInMore !== true)
+            return [];
+        const listed = provenance.appearsIn.length;
+        return [`Only ${listed} collections are listed under "appears in"; there are more.`];
+    }
 });
 var GATE_STATUS = {
     unauthenticated: 401,
@@ -26913,10 +27009,13 @@ Move it first: handout manage ${slug} --exposure people`, {
     }
     return result("doc-invite", { slug, response });
 }
-function formatActivity(activity, owner) {
+function formatActivity(activity, owner, listed) {
     const lines = [
         `${activity.slug}: ${activity.totalViews} total, ${activity.uniqueViewers} unique, ${activity.anonymousViews} anonymous, ${activity.passwordViews} password`
     ];
+    if (activity.scannedViews !== void 0) {
+        lines.push(`All figures but the total are from the latest ${activity.scannedViews.toLocaleString("en-US")} views.`);
+    }
     if (owner.awareness !== void 0) {
         lines.push(`Editing: ${describeAwareness(owner.awareness)}`);
     }
@@ -26931,21 +27030,8 @@ function formatActivity(activity, owner) {
     else
         for (const day of active)
             lines.push(`  ${day.date}  ${day.views}`);
-    if (activity.viewers.length > 0) {
-        lines.push("Viewers:");
-        for (const viewer of activity.viewers) {
-            lines.push(`  ${viewer.viewerEmail ?? viewer.viewerName ?? viewer.viewerUid}  ${plural2(viewer.views, "view")}  last ${viewer.lastViewedAt}`);
-        }
-    }
-    if (owner.exposure === "people") {
-        const invited = (owner.allowlist ?? []).filter((entry) => !entry.startsWith("@"));
-        if (invited.length > 0) {
-            const viewed = new Set(activity.viewers.map((viewer) => viewer.viewerEmail?.toLowerCase()).filter((email3) => email3 !== void 0));
-            const unopened = invited.filter((email3) => !viewed.has(email3.toLowerCase()));
-            lines.push(`Invited: ${invited.length - unopened.length} of ${invited.length} have opened it`);
-            if (unopened.length > 0)
-                lines.push(`  Not yet: ${unopened.join(", ")}`);
-        }
+    if (listed?.invitedCount !== void 0 && listed.invitedOpenedCount !== void 0) {
+        lines.push(`Invited: ${listed.invitedOpenedCount} of ${listed.invitedCount} have opened it`);
     }
     const acks = activity.acknowledgments ?? [];
     if (acks.length > 0) {
@@ -26958,7 +27044,7 @@ function formatActivity(activity, owner) {
 }
 registerOutput("doc-activity", {
     json: (data) => data.activity,
-    text: (data) => formatActivity(data.activity, data.owner)
+    text: (data) => formatActivity(data.activity, data.owner, data.listed)
 });
 async function activityCommand(ctx) {
     const context = CONTEXT2("activity");
@@ -26987,10 +27073,36 @@ The view count is still on handout list.`, {
     }
     if (owner.status === "rejected")
         throw owner.reason;
+    const namesPeople = (owner.value.allowlist ?? []).some((entry) => !entry.startsWith("@"));
+    let listed;
+    if (!ctx.json && owner.value.exposure === "people" && namesPeople) {
+        try {
+            listed = await findListed(client, handle, owner.value.id);
+        }
+        catch (error62) {
+            ctx.warn(`Warning: couldn't read how many invited people have opened it: ${errorMessage(error62)}`);
+        }
+    }
     return result("doc-activity", {
         activity: activity.value,
-        owner: owner.value
+        owner: owner.value,
+        listed
     });
+}
+async function findListed(client, handle, id) {
+    let cursor;
+    do {
+        const page2 = await client.listDocuments(handle, {
+            filter: "live",
+            limit: 200,
+            ...cursor === void 0 ? {} : { cursor }
+        });
+        const found = page2.items.find((item) => item.id === id);
+        if (found !== void 0)
+            return found;
+        cursor = page2.nextCursor;
+    } while (cursor !== void 0 && cursor !== "");
+    return void 0;
 }
 function hasAnalyticsLimit(details) {
     return typeof details === "object" && details !== null && details["limit"] === "analytics";
@@ -27158,7 +27270,9 @@ var VERSIONS_USAGE = {
     source: buildUsage({
         synopsis: ["handout versions source <slug> <n> [--out [<file>|-]]"],
         description: "Writes the source file of version n to stdout, or to a file with --out.",
-        flags: [["--out [<file>|-]", "Save to <file> (default: the original filename); '-' is stdout"]],
+        flags: [
+            ["--out [<file>|-]", "Save to <file>; without a name, never replaces a file; '-' is stdout"]
+        ],
         examples: [
             "handout versions source q3-report 2 > v2.html",
             "handout versions source q3-report 2 --out"
@@ -30178,7 +30292,7 @@ function packagedSkillPath(env, moduleUrl = import.meta.url) {
     if (override !== void 0 && override !== "")
         return resolve(override);
     const here = dirname2(fileURLToPath2(moduleUrl));
-    const bundled = "1.12.0".length > 0;
+    const bundled = "1.13.0".length > 0;
     return bundled ? join5(here, "SKILL.md") : join5(here, "..", "..", "SKILL.md");
 }
 var SETUP_SKILL_FOLDER = "handout-setup";
@@ -30936,7 +31050,7 @@ var USAGE2 = buildUsage({
     examples: ["handout browse --query roadmap", "handout browse --publisher acme --since 7d --json"]
 });
 function formatBrowse(response) {
-    if (response.documents.length === 0 && response.collections.length === 0) {
+    if (response.documents.length === 0 && response.collections.length === 0 && response.nextCursor === void 0) {
         return "Nothing to browse \u2014 no documents or collections you can open are listed.";
     }
     const lines = [];
@@ -30953,7 +31067,8 @@ function formatBrowse(response) {
         }
     }
     if (response.nextCursor !== void 0) {
-        lines.push("Showing the first 200 (most-recently-updated). More results \u2014 next page:", `  handout browse --cursor ${response.nextCursor}   (repeat the same filters)`);
+        const full = response.documents.length >= BROWSE_RESULT_LIMIT || response.collections.length >= BROWSE_RESULT_LIMIT;
+        lines.push(full ? "Showing the first 200 (most-recently-updated). More results \u2014 next page:" : "Older documents were not searched. Next page:", `  handout browse --cursor ${response.nextCursor}   (repeat the same filters)`);
     }
     return lines.join("\n");
 }
@@ -31144,7 +31259,7 @@ var COMMAND_TREE = {
         subcommands: ["list", "source", "restore", "prune", "diff"]
     },
     invite: { modules: ["documents", "manage"], summary: "Invite people to open a document" },
-    activity: { modules: ["documents", "manage"], summary: "Show who viewed a document" },
+    activity: { modules: ["documents", "manage"], summary: "Show how often a document was viewed" },
     audit: { modules: ["documents", "manage"], summary: "Show a document's audit trail" },
     acks: { modules: ["documents", "manage"], summary: "Show who acknowledged a document" },
     list: { modules: ["documents"], summary: "List your documents" },
@@ -31541,6 +31656,8 @@ function errorToJson(err) {
             out.details = err.details;
         if (anyErr.requestId !== void 0)
             out.requestId = anyErr.requestId;
+        if (err.file !== void 0)
+            out.file = err.file;
         return out;
     }
     const code2 = typeof err === "object" && err !== null && "code" in err && typeof err.code === "string" && /^E[A-Z]+$/.test(err.code) ? "file" : err instanceof TypeError && /fetch/i.test(err.message) ? "network" : "usage";
@@ -31594,6 +31711,9 @@ async function execute(argv, deps = defaultDeps()) {
     catch (caught) {
         const mismatch = shapeMismatch();
         const err = mismatch !== void 0 && !(caught instanceof CliError) ? new CliError(mismatch, { exitCode: 1, code: "response_shape" }) : caught;
+        if (err !== caught && err instanceof CliError && caught instanceof Error) {
+            err.file = caught.file;
+        }
         exitCode = err instanceof CliError ? err.exitCode : 1;
         const colour = colourEnabled(deps.io.stderr, deps.env, noColor);
         if (err instanceof CliError && err.partial !== void 0) {

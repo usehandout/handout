@@ -5,6 +5,8 @@ The `handout` command turns an `.html`, `.md` or `.pdf` file into a
 the agent skill (`SKILL.md`) that lets Claude Code, Codex and other terminal agents publish what
 they make.
 
+Handout is in a private beta. To use it you need an invite: ask for one at https://usehandout.com/app/request-info.
+
 ```bash
 npm install -g @usehandout/cli
 handout login

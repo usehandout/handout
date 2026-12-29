@@ -7,6 +7,8 @@ Code, Codex and other terminal agents publish what they just made.
 
 ## Install
 
+Handout is in a private beta. To use it you need an invite: ask for one at https://usehandout.com/app/request-info.
+
 The CLI needs [Node.js](https://nodejs.org) 22 or later, and works on macOS, Linux and Windows:
 
 ```bash
